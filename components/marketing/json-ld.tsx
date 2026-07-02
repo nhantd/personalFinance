@@ -62,7 +62,8 @@ export function MarketingPageJsonLd() {
     description: metadata.description,
     url: siteUrl,
     featureList: [
-      "AI personal finance advisor (insights, not advice)",
+      "AI assistant that knows your numbers (insights, not advice)",
+      "AI personal finance advisor",
       "Net worth tracking",
       "Liability tracking",
       "Investment and property tracking",

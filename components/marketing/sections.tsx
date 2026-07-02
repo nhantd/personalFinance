@@ -102,14 +102,12 @@ export function AskSection() {
         <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
           <RevealOnScroll>
             <div>
-              <p className={brandClasses.label}>Ask Monae</p>
+              <p className={brandClasses.label}>{askSection.label}</p>
               <h2 id="ask-heading" className={`mt-3 ${brandClasses.heading}`}>
-                Ask anything. Answered from your numbers.
+                {askSection.heading}
               </h2>
               <p className="mt-4 max-w-md leading-relaxed text-muted-foreground">
-                Plain-language questions over your uploaded statements — not
-                generic advice. Every answer is computed from your real
-                transactions.
+                {askSection.subline}
               </p>
               <div className="mt-6 flex flex-wrap gap-2">
                 {askSection.suggestedQuestions.map((q) => (

@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { BRAND } from "@/lib/brand";
 import { COLORS } from "@/lib/colors";
 
-export const alt = `${BRAND.name} — AI personal finance advisor`;
+export const alt = `${BRAND.name} — AI assistant that knows your numbers`;
 export const size = {
   width: 1200,
   height: 630,
@@ -71,7 +71,7 @@ export default function OpenGraphImage() {
             maxWidth: 900,
           }}
         >
-          AI personal finance advisor
+          AI assistant that knows your numbers
         </div>
         <div
           style={{

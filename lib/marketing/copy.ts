@@ -94,10 +94,14 @@ export const MARKETING_COPY = {
     {
       id: "ask",
       title: "Ask Monae",
-      subtitle: "Plain-language answers from your statements",
+      subtitle: "AI assistant that knows your numbers",
     },
   ],
   askSection: {
+    label: "Ask Monae",
+    heading: "AI assistant that knows your numbers.",
+    subline:
+      "Plain-language questions over your uploaded statements — not generic advice. Every answer is computed from your real transactions, net worth, and liabilities.",
     suggestedQuestions: [
       "What's my net worth right now?",
       "How much debt do I have across all liabilities?",
@@ -211,6 +215,11 @@ export const MARKETING_COPY = {
         answer:
           "Yes. Monae lets you delete everything — statements, transactions, net worth entries, and chat history — with one click in Settings. Your data is encrypted at rest and never sold.",
       },
+      {
+        question: "What is an AI assistant that knows your numbers?",
+        answer:
+          "Monae is an AI assistant that answers questions using your uploaded bank statements, net worth entries, and liabilities — not generic financial advice. Ask about spending, debt, net worth, or cash flow and get answers computed from your actual data. Insights, not advice.",
+      },
     ],
   },
   preFooter: {
@@ -235,12 +244,14 @@ export const MARKETING_COPY = {
     credentialBadge: "No bank credentials · ever",
   },
   metadata: {
-    title: `${BRAND.name} — AI Personal Finance Advisor | No Bank Credentials`,
+    title: `${BRAND.name} — AI Assistant That Knows Your Numbers | No Bank Credentials`,
     description:
-      "Your AI personal finance advisor — ask about spending, net worth, and debt from uploaded bank statements. No bank credentials, no Open Banking. Free while in beta. Insights, not advice.",
+      "AI assistant that knows your numbers. Ask about spending, net worth, and debt from uploaded bank statements — no bank credentials, no Open Banking. Free while in beta. Insights, not advice.",
     keywords: [
+      "AI assistant that knows your numbers",
       "AI personal finance advisor",
       "AI money advisor",
+      "AI finance assistant",
       "net worth tracker",
       "personal finance app",
       "wealth tracker",
@@ -252,7 +263,6 @@ export const MARKETING_COPY = {
       "alternative to Emma",
       "alternative to Lumio",
       "manual net worth tracker",
-      "AI finance assistant",
     ],
   },
   footer: {
