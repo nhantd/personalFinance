@@ -5,7 +5,7 @@ export const MOCK_STATEMENT = {
   accountLabel: "CHASE CHECKING",
 } as const;
 
-export const MOCK_UPLOAD_FILE = "wells-fargo-checking-may.csv" as const;
+export const MOCK_UPLOAD_FILE = "Connect bank · read-only" as const;
 
 export const MOCK_TRANSACTIONS = [
   {

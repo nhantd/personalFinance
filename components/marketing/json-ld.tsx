@@ -67,10 +67,12 @@ export function MarketingPageJsonLd() {
       "Net worth tracking",
       "Liability tracking",
       "Investment and property tracking",
-      "Bank statement upload (CSV and PDF)",
+      "Read-only Open Banking bank connection",
+      "Cash balances and transaction sync",
+      "Personal CFO check-in, forecast, and subscriptions",
       "AI-powered spending categorization",
       "Plain-language financial Q&A",
-      "No bank credentials required",
+      "Bank password never stored by Monae",
     ],
   };
 

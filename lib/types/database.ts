@@ -81,6 +81,30 @@ export interface Account {
   current_balance: number | null;
   balance_as_of: string | null;
   created_at: string;
+  mask?: string | null;
+  account_type?: string | null;
+  account_subtype?: string | null;
+  available_balance?: number | null;
+  connection_id?: string | null;
+  official_name?: string | null;
+}
+
+export type BankConnectionStatus =
+  | "active"
+  | "error"
+  | "login_required"
+  | "pending_expiration"
+  | "revoked"
+  | (string & {});
+
+export interface BankConnection {
+  id: string;
+  user_id: string;
+  institution_name: string | null;
+  status: BankConnectionStatus;
+  last_synced_at: string | null;
+  consent_expires_at: string | null;
+  created_at: string;
 }
 
 export interface Asset {

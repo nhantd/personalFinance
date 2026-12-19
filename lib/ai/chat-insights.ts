@@ -8,7 +8,7 @@ import {
 
 export function buildChatInsights(transactions: Transaction[]): string[] {
   if (transactions.length === 0) {
-    return ["Upload transactions to unlock personalized insights."];
+    return ["Connect your bank to unlock personalized insights."];
   }
 
   const periods = getPeriodFilters();

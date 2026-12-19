@@ -82,7 +82,7 @@ export default function OpenGraphImage() {
             maxWidth: 900,
           }}
         >
-          Net worth, spending, and debt — from uploaded statements. No bank credentials.
+          Personal CFO. Connect your bank in 60 seconds. Read-only Open Banking.
         </div>
       </div>
     ),

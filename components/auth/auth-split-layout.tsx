@@ -5,8 +5,8 @@ import { MARKETING_COPY } from "@/lib/marketing/copy";
 import { BRAND } from "@/lib/brand";
 
 const AUTH_STATS = [
-  { value: "Any bank", label: "CSV & PDF supported" },
-  { value: "0", label: "Bank credentials held" },
+  { value: "60 sec", label: "To connect a bank" },
+  { value: "0", label: "Bank passwords stored" },
   { value: "$67.96m", label: "Tracked — live" },
 ] as const;
 

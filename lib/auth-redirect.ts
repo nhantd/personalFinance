@@ -30,4 +30,4 @@ export function buildOAuthCallbackUrl(destination: string): string {
 }
 
 export const DEFAULT_APP_PATH = DEFAULT_PATH;
-export const SIGNUP_REDIRECT_PATH = "/upload";
+export const SIGNUP_REDIRECT_PATH = "/accounts";

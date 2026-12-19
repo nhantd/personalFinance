@@ -8,6 +8,11 @@ function isProtectedRoute(pathname: string) {
     pathname.startsWith("/net-worth") ||
     pathname.startsWith("/investments") ||
     pathname.startsWith("/upload") ||
+    pathname.startsWith("/accounts") ||
+    pathname.startsWith("/check-in") ||
+    pathname.startsWith("/forecast") ||
+    pathname.startsWith("/subscriptions") ||
+    pathname.startsWith("/goals") ||
     pathname.startsWith("/transactions") ||
     pathname.startsWith("/settings")
   );

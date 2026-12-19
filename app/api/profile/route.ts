@@ -112,7 +112,12 @@ export async function PATCH(request: Request) {
   revalidatePath("/net-worth");
   revalidatePath("/investments");
   revalidatePath("/transactions");
+  revalidatePath("/accounts");
   revalidatePath("/upload");
+  revalidatePath("/check-in");
+  revalidatePath("/forecast");
+  revalidatePath("/subscriptions");
+  revalidatePath("/goals");
   revalidatePath("/settings");
 
   return NextResponse.json({ success: true, profile: data });

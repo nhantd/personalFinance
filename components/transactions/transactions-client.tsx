@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Upload } from "lucide-react";
+import { Building2 } from "lucide-react";
 import { TransactionFilters, getPeriodIndexFromParams } from "@/components/transactions/transaction-filters";
 import { TransactionFormDialog } from "@/components/transactions/transaction-form-dialog";
 import { TransactionsTable } from "@/components/transactions/transactions-table";
@@ -71,10 +71,10 @@ export function TransactionsClient({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <ButtonLink href="/upload" variant="outline" size="sm" className="h-8">
-            <Upload className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Upload statement</span>
-            <span className="sm:hidden">Upload</span>
+          <ButtonLink href="/accounts" variant="outline" size="sm" className="h-8">
+            <Building2 className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Connect your bank</span>
+            <span className="sm:hidden">Connect</span>
           </ButtonLink>
           <TransactionFormDialog accounts={accounts} />
         </div>

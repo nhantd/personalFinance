@@ -21,7 +21,7 @@ import { SYSTEM_CATEGORIES } from "@/lib/types/database";
 import { ButtonLink } from "@/components/ui/button-link";
 import { CurrencyHint } from "@/components/ui/currency-badge";
 import { brandClasses } from "@/lib/brand";
-import { Upload } from "lucide-react";
+import { Building2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { OTHER_CATEGORY } from "@/components/dashboard/chart-colors";
 
@@ -135,10 +135,10 @@ export function DashboardClient({
             )}
           </p>
         </div>
-        <ButtonLink href="/upload" variant="outline" size="sm" className="h-8 shrink-0">
-          <Upload className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Upload statement</span>
-          <span className="sm:hidden">Upload</span>
+        <ButtonLink href="/accounts" variant="outline" size="sm" className="h-8 shrink-0">
+          <Building2 className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Connect your bank</span>
+          <span className="sm:hidden">Connect</span>
         </ButtonLink>
       </div>
 
@@ -158,11 +158,11 @@ export function DashboardClient({
         <div className={cn(brandClasses.mockCard, "py-16 text-center")}>
           <p className="text-lg font-medium">No data yet</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Upload your first bank statement to see spending insights.
+            Connect your bank to see spending insights.
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <ButtonLink href="/upload" className={brandClasses.btnPrimary}>
-              Upload statement
+            <ButtonLink href="/accounts" className={brandClasses.btnPrimary}>
+              Connect your bank
             </ButtonLink>
           </div>
         </div>
