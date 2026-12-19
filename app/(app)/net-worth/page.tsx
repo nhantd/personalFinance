@@ -48,7 +48,17 @@ export default async function NetWorthPage() {
     ...collectAssetCurrencies(assetList),
     ...accountList.map((account) => account.currency),
   ]);
-  const breakdown = computeCurrentNetWorth(assetList, fx);
+  const connectedCash = accountList
+    .filter((account) => account.current_balance != null)
+    .filter((account) => {
+      const type = (account.account_type ?? "").toLowerCase();
+      return type !== "credit" && type !== "credit card" && !type.includes("loan");
+    })
+    .map((account) => ({
+      amount: Number(account.current_balance),
+      currency: account.currency,
+    }));
+  const breakdown = computeCurrentNetWorth(assetList, fx, connectedCash);
   const history = computeNetWorthHistory(assetList, snapshotList, fx);
 
   const convertedBalances: Record<string, number> = {};

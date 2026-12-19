@@ -1,55 +1,102 @@
 export interface UkKeyDate {
-  date: string;
+  id: string;
   label: string;
-  detail: string;
+  date: string;
 }
 
-function iso(year: number, month: number, day: number): string {
+function parseUtcDate(iso: string): Date {
+  return new Date(`${iso.slice(0, 10)}T00:00:00Z`);
+}
+
+function formatUtcDate(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+function ymd(year: number, month: number, day: number): string {
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
-function nextOccurrence(now: Date, month: number, day: number): string {
-  const year = now.getFullYear();
-  const candidate = iso(year, month, day);
-  const today = now.toISOString().slice(0, 10);
-  return candidate >= today ? candidate : iso(year + 1, month, day);
+function onOrAfter(fromDate: string, candidate: string): boolean {
+  return candidate >= fromDate.slice(0, 10);
 }
 
-export function getUpcomingUkKeyDates(from: Date = new Date(), limit = 6): UkKeyDate[] {
+/** Next ISA tax-year end (5 April), inclusive of fromDate. */
+export function nextIsaYearEnd(fromDate: string): string {
+  const from = fromDate.slice(0, 10);
+  const year = parseUtcDate(from).getUTCFullYear();
+  const thisYearEnd = ymd(year, 4, 5);
+  if (onOrAfter(from, thisYearEnd)) return thisYearEnd;
+  return ymd(year + 1, 4, 5);
+}
+
+/**
+ * Next Self Assessment online filing deadline (31 January), inclusive of fromDate.
+ * Paper deadline (31 October) is listed separately in upcomingUkKeyDates.
+ */
+export function nextSelfAssessmentDeadline(fromDate: string): string {
+  const from = fromDate.slice(0, 10);
+  const year = parseUtcDate(from).getUTCFullYear();
+  const thisYear = ymd(year, 1, 31);
+  if (onOrAfter(from, thisYear)) return thisYear;
+  return ymd(year + 1, 1, 31);
+}
+
+function nextOccurrence(fromDate: string, month: number, day: number): string {
+  const from = fromDate.slice(0, 10);
+  const year = parseUtcDate(from).getUTCFullYear();
+  const thisYear = ymd(year, month, day);
+  if (onOrAfter(from, thisYear)) return thisYear;
+  return ymd(year + 1, month, day);
+}
+
+export function upcomingUkKeyDates(fromDate: string): UkKeyDate[] {
+  const from = fromDate.slice(0, 10);
+
   const dates: UkKeyDate[] = [
     {
-      date: nextOccurrence(from, 1, 31),
-      label: "Self Assessment deadline",
-      detail: "Online tax return and balancing payment for the previous tax year.",
+      id: "isa-year-end",
+      label: "ISA allowance year end",
+      date: nextIsaYearEnd(from),
     },
     {
-      date: nextOccurrence(from, 4, 5),
-      label: "ISA allowance deadline",
-      detail: "Last day of the tax year to use this year’s ISA allowance.",
-    },
-    {
-      date: nextOccurrence(from, 4, 6),
+      id: "tax-year-start",
       label: "UK tax year starts",
-      detail: "New tax year begins; allowances reset.",
+      date: nextOccurrence(from, 4, 6),
     },
     {
+      id: "self-assessment-online",
+      label: "Self Assessment online deadline",
+      date: nextSelfAssessmentDeadline(from),
+    },
+    {
+      id: "self-assessment-paper",
+      label: "Self Assessment paper deadline",
+      date: nextOccurrence(from, 10, 31),
+    },
+    {
+      id: "payment-on-account-jan",
+      label: "Self Assessment balancing payment / first payment on account",
+      date: nextOccurrence(from, 1, 31),
+    },
+    {
+      id: "payment-on-account-jul",
+      label: "Second payment on account",
       date: nextOccurrence(from, 7, 31),
-      label: "Self Assessment payment on account",
-      detail: "Second payment on account for Self Assessment, if it applies.",
-    },
-    {
-      date: nextOccurrence(from, 10, 5),
-      label: "Register for Self Assessment",
-      detail: "Deadline to tell HMRC you need to file if you are new to Self Assessment.",
-    },
-    {
-      date: nextOccurrence(from, 12, 30),
-      label: "Paper Self Assessment deadline",
-      detail: "Paper tax returns for the previous tax year are due.",
     },
   ];
 
   return dates
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(0, limit);
+    .filter((item) => item.date >= from)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
 }
+
+export function formatUkDate(iso: string): string {
+  return parseUtcDate(iso).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+export { formatUtcDate };

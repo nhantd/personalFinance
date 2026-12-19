@@ -65,6 +65,27 @@ export type StatementStatus = "pending" | "processing" | "complete" | "failed";
 
 export type FileType = "csv" | "pdf";
 
+export type OpenBankingProviderName = "plaid" | "yapily";
+
+export type BankConnectionStatus =
+  | "pending"
+  | "active"
+  | "error"
+  | "revoked"
+  | "expired";
+
+export type TransactionSource = "open_banking" | "manual" | "legacy_upload";
+
+export type RecurringCadence = "weekly" | "monthly" | "annual";
+
+export type RecurringKind = "bill" | "subscription" | "income";
+
+export type RecurringStatus = "active" | "paused";
+
+export type GoalStatus = "active" | "paused" | "completed" | "cancelled";
+
+export type CheckinKind = "weekly" | "monthly";
+
 export interface Profile {
   id: string;
   display_name: string | null;
@@ -80,31 +101,28 @@ export interface Account {
   currency: Currency;
   current_balance: number | null;
   balance_as_of: string | null;
+  connection_id: string | null;
+  provider_account_id: string | null;
+  account_type: string | null;
+  available_balance: number | null;
+  mask: string | null;
   created_at: string;
-  mask?: string | null;
-  account_type?: string | null;
-  account_subtype?: string | null;
-  available_balance?: number | null;
-  connection_id?: string | null;
-  official_name?: string | null;
 }
-
-export type BankConnectionStatus =
-  | "active"
-  | "error"
-  | "login_required"
-  | "pending_expiration"
-  | "revoked"
-  | (string & {});
 
 export interface BankConnection {
   id: string;
   user_id: string;
+  provider: OpenBankingProviderName;
+  provider_connection_id: string;
+  institution_id: string | null;
   institution_name: string | null;
   status: BankConnectionStatus;
-  last_synced_at: string | null;
   consent_expires_at: string | null;
+  last_synced_at: string | null;
+  sync_cursor: string | null;
+  error: string | null;
   created_at: string;
+  updated_at: string;
 }
 
 export interface Asset {
@@ -159,13 +177,63 @@ export interface Transaction {
   id: string;
   user_id: string;
   account_id: string;
-  statement_id: string;
+  statement_id: string | null;
   date: string;
   description: string;
   amount: number;
   currency: Currency;
   category: string;
   is_income: boolean;
+  source: TransactionSource;
+  provider_transaction_id: string | null;
+  merchant_name: string | null;
+  pending: boolean;
+  is_internal_transfer: boolean;
+  dedupe_hash: string | null;
+  created_at: string;
+}
+
+export interface RecurringSeries {
+  id: string;
+  user_id: string;
+  merchant_key: string;
+  display_name: string;
+  cadence: RecurringCadence;
+  avg_amount: number;
+  last_amount: number;
+  currency: Currency;
+  next_expected_date: string | null;
+  kind: RecurringKind;
+  status: RecurringStatus;
+  last_seen_date: string | null;
+  occurrence_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Goal {
+  id: string;
+  user_id: string;
+  name: string;
+  target_amount: number;
+  target_date: string | null;
+  current_amount: number;
+  currency: Currency;
+  linked_asset_id: string | null;
+  status: GoalStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Checkin {
+  id: string;
+  user_id: string;
+  period_start: string;
+  period_end: string;
+  kind: CheckinKind;
+  payload: Record<string, unknown>;
+  sent_at: string | null;
+  opened_at: string | null;
   created_at: string;
 }
 

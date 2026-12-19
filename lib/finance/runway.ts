@@ -1,34 +1,20 @@
-export interface RunwayResult {
-  cash: number;
-  monthlySpend: number;
-  months: number | null;
-  days: number | null;
-}
+/**
+ * Emergency-fund runway in months.
+ * Returns 0 when there is no liquid balance and spend is positive.
+ * Returns Infinity when essential spend is zero or negative and cash is positive.
+ */
+export function emergencyFundRunway(
+  liquidBalance: number,
+  monthlyEssentialSpend: number
+): number {
+  const cash = Number(liquidBalance) || 0;
+  const spend = Number(monthlyEssentialSpend) || 0;
 
-export function computeRunway(input: {
-  cashBalance: number;
-  monthlySpend: number;
-}): RunwayResult {
-  const cash = Number.isFinite(input.cashBalance) ? input.cashBalance : 0;
-  const monthlySpend = Number.isFinite(input.monthlySpend) ? Math.max(0, input.monthlySpend) : 0;
-
-  if (monthlySpend <= 0) {
-    return { cash, monthlySpend, months: cash > 0 ? null : 0, days: cash > 0 ? null : 0 };
+  if (spend <= 0) {
+    return cash > 0 ? Number.POSITIVE_INFINITY : 0;
   }
 
-  const months = cash / monthlySpend;
-  return {
-    cash,
-    monthlySpend,
-    months,
-    days: months * 30.44,
-  };
-}
+  if (cash <= 0) return 0;
 
-export function averageMonthlySpend(
-  totalSpend: number,
-  daysCovered: number
-): number {
-  if (daysCovered <= 0) return 0;
-  return (totalSpend / daysCovered) * 30.44;
+  return Math.round((cash / spend) * 100) / 100;
 }
