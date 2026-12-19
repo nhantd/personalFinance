@@ -47,6 +47,25 @@ export function AccountsPageClient({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [unconfigured, setUnconfigured] = useState(false);
 
+  async function disconnect(connectionId: string) {
+    setBusyId(connectionId);
+    try {
+      const res = await fetch(`/api/openbanking/connections?id=${encodeURIComponent(connectionId)}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(typeof data.error === "string" ? data.error : "Could not disconnect");
+      }
+      toast.success("Bank disconnected");
+      router.refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not disconnect");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function postAction(path: string, connectionId: string, success: string) {
     setBusyId(connectionId);
     try {
@@ -124,7 +143,10 @@ export function AccountsPageClient({
           <div className="divide-y divide-border/60">
             {connections.map((connection) => {
               const expiryDays = daysUntil(connection.consent_expires_at);
-              const needsConsent = consentNeedsAttention(connection.consent_expires_at);
+              const needsConsent = consentNeedsAttention(
+                connection.consent_expires_at,
+                connection.status,
+              );
               return (
                 <div
                   key={connection.id}
@@ -177,13 +199,7 @@ export function AccountsPageClient({
                       variant="ghost"
                       className="text-destructive"
                       disabled={busyId === connection.id}
-                      onClick={() =>
-                        void postAction(
-                          "/api/openbanking/disconnect",
-                          connection.id,
-                          "Bank disconnected",
-                        )
-                      }
+                      onClick={() => void disconnect(connection.id)}
                     >
                       Disconnect
                     </Button>
@@ -208,7 +224,7 @@ export function AccountsPageClient({
           <div className="divide-y divide-border/60">
             {accounts.map((account) => {
               const mask = account.mask ? `•••• ${account.mask}` : null;
-              const typeLabel = account.account_subtype ?? account.account_type ?? "Account";
+              const typeLabel = account.account_type ?? "Account";
               const current = account.current_balance;
               const available = account.available_balance;
               return (

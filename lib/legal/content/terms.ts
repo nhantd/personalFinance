@@ -19,8 +19,8 @@ export const TERMS_DOCUMENT: LegalDocumentMeta = {
       id: "about",
       title: "About the Services",
       paragraphs: [
-        "Monae is an AI-powered personal finance platform that may provide spending analysis, net worth and wealth tracking, statement parsing, categorization, and AI-generated insights based on data you upload.",
-        "Monae is a data display and insights tool. It is not a bank, broker, lender, investment adviser, tax adviser, or credit provider. Monae does not execute transactions on your behalf and does not connect directly to your bank accounts.",
+        "Monae is an AI-powered personal finance platform that may provide spending analysis, net worth and wealth tracking, Open Banking account sync, categorization, and AI-generated insights based on your connected and snapshot data.",
+        "Monae is a data display and insights tool. It is not a bank, broker, lender, investment adviser, tax adviser, or credit provider. Monae does not execute transactions on your behalf. Bank access is read-only through a regulated Open Banking provider; Monae never sees your bank password.",
         "We may update, improve, suspend, remove, or change any part of the Services from time to time.",
       ],
     },
@@ -63,7 +63,7 @@ export const TERMS_DOCUMENT: LegalDocumentMeta = {
       id: "your-data",
       title: "Your data",
       paragraphs: [
-        "You retain ownership of the data, files, and information you upload or submit to the Services (Your Data).",
+        "You retain ownership of the data, files, and information you connect, add, or submit to the Services (Your Data).",
         "You grant us a non-exclusive, worldwide, royalty-free licence to host, copy, store, transmit, process, and use Your Data only as reasonably necessary to provide, maintain, secure, and improve the Services, comply with law, and prevent fraud or abuse.",
         "You are responsible for the accuracy, quality, legality, and reliability of Your Data and for ensuring you have all rights and permissions needed to provide it to us.",
         "Our handling of personal information is described in our Privacy Policy.",

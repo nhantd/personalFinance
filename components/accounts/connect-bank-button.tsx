@@ -34,13 +34,31 @@ export function ConnectBankButton({
 
   const onSuccess = useCallback(
     async (publicToken: string | null, metadata: unknown) => {
-      if (!publicToken) {
-        toast.error("Bank connection did not complete");
-        setLoading(false);
-        return;
-      }
       setLoading(true);
       try {
+        if (!publicToken && connectionId) {
+          const syncRes = await fetch("/api/openbanking/sync", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ connectionId }),
+          });
+          if (!syncRes.ok) {
+            const data = await syncRes.json().catch(() => ({}));
+            throw new Error(
+              typeof data.error === "string" ? data.error : "Could not refresh bank access",
+            );
+          }
+          toast.success("Bank access refreshed");
+          setToken(null);
+          router.refresh();
+          return;
+        }
+
+        if (!publicToken) {
+          toast.error("Bank connection did not complete");
+          return;
+        }
+
         const res = await fetch("/api/openbanking/exchange", {
           method: "POST",
           headers: { "Content-Type": "application/json" },

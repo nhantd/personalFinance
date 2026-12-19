@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { COLORS } from "@/lib/colors";
 import { MARKETING_COPY } from "@/lib/marketing/copy";
-import { BRAND } from "@/lib/brand";
 
 const AUTH_STATS = [
   { value: "60 sec", label: "To connect a bank" },

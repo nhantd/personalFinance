@@ -91,6 +91,7 @@ export async function POST(request: Request) {
       currency: account.currency,
       category: body.category,
       is_income: body.is_income,
+      source: "manual",
     })
     .select("*")
     .single();

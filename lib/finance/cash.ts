@@ -1,7 +1,13 @@
 import type { Account, Currency } from "@/lib/types/database";
 import { convertWithRates } from "@/lib/fx/exchange";
 
+export function isCashAccount(account: Account): boolean {
+  const type = (account.account_type ?? "").toLowerCase();
+  return !type.includes("credit") && !type.includes("loan");
+}
+
 export function accountCashBalance(account: Account): number | null {
+  if (!isCashAccount(account)) return null;
   if (account.current_balance == null || Number.isNaN(Number(account.current_balance))) {
     return null;
   }

@@ -27,7 +27,8 @@ export interface NetWorthHistoryPoint {
 export function computeCurrentNetWorth(
   assets: Asset[],
   fx: FxContext,
-  connectedCashBalances: ConnectedCashBalance[] = []
+  connectedCashBalances: ConnectedCashBalance[] = [],
+  connectedLiabilityBalances: ConnectedCashBalance[] = []
 ): NetWorthBreakdown {
   let cash = 0;
   let investments = 0;
@@ -38,6 +39,12 @@ export function computeCurrentNetWorth(
 
   for (const balance of connectedCashBalances) {
     cash += toBaseCurrency(Number(balance.amount) || 0, balance.currency, fx);
+  }
+
+  for (const balance of connectedLiabilityBalances) {
+    const owed = Math.abs(toBaseCurrency(Number(balance.amount) || 0, balance.currency, fx));
+    liabilities += owed;
+    totalDebt += owed;
   }
 
   for (const asset of assets) {

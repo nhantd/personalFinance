@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { DashboardToolbar } from "@/components/dashboard/dashboard-toolbar";
 import { PeriodHero } from "@/components/dashboard/dashboard-widgets";
 import { RecentActivity } from "@/components/dashboard/recent-activity";
@@ -13,13 +13,16 @@ import {
   filterTransactionsByAccount,
   filterTransactionsByPeriod,
   resolvePeriodFromParams,
+  formatCurrencyPlain,
 } from "@/lib/finance/aggregates";
 import { SpendingBodySkeleton } from "@/components/skeletons/page-skeletons";
 import { useFilterNavigation } from "@/hooks/use-filter-navigation";
 import type { Account, Currency, Transaction } from "@/lib/types/database";
 import { SYSTEM_CATEGORIES } from "@/lib/types/database";
 import { ButtonLink } from "@/components/ui/button-link";
+import { EditorialCard } from "@/components/ui/editorial-card";
 import { CurrencyHint } from "@/components/ui/currency-badge";
+import { sumAccountCash } from "@/lib/finance/cash";
 import { brandClasses } from "@/lib/brand";
 import { Building2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -120,6 +123,7 @@ export function DashboardClient({
   const viewAllHref = `/transactions?${viewAllParams.toString()}`;
 
   const isMixed = transactions.some((t) => t.currency !== profileCurrency);
+  const cash = sumAccountCash(accounts, displayCurrency, fxRates, profileCurrency);
 
   return (
     <div className="space-y-6">
@@ -141,6 +145,18 @@ export function DashboardClient({
           <span className="sm:hidden">Connect</span>
         </ButtonLink>
       </div>
+
+      {cash.accountsWithBalance > 0 && (
+        <EditorialCard title="Cash" index="BAL" variant="compact">
+          <p className="font-mono text-lg">
+            {formatCurrencyPlain(cash.total, displayCurrency)}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Live balances from {cash.accountsWithBalance} connected cash account
+            {cash.accountsWithBalance === 1 ? "" : "s"}.
+          </p>
+        </EditorialCard>
+      )}
 
       {transactions.length > 0 && (
         <DashboardToolbar

@@ -13,8 +13,10 @@ import {
 import { EditorialCard } from "@/components/ui/editorial-card";
 import { ButtonLink } from "@/components/ui/button-link";
 import { formatCurrencyPlain } from "@/lib/finance/aggregates";
-import { build90DayForecast } from "@/lib/finance/forecast";
+import { projectCashFlow } from "@/lib/finance/forecast";
+import { detectRecurringSeries } from "@/lib/finance/recurring";
 import { sumAccountCash } from "@/lib/finance/cash";
+import { averageDailyVariableSpend } from "@/lib/cfo/metrics";
 import type { Account, Currency, Transaction } from "@/lib/types/database";
 import { brandClasses } from "@/lib/brand";
 import { COLORS } from "@/lib/colors";
@@ -35,30 +37,61 @@ export function ForecastClient({
 }: ForecastClientProps) {
   const [extraSave, setExtraSave] = useState(0);
   const [cutSubscriptions, setCutSubscriptions] = useState(0);
+  const [threshold, setThreshold] = useState(200);
+  const [horizon, setHorizon] = useState(90);
 
   const cash = sumAccountCash(accounts, currency, fxRates, currency);
   const startingBalance = cash.accountsWithBalance > 0 ? cash.total : 0;
 
-  const forecast = useMemo(
+  const series = useMemo(
     () =>
-      build90DayForecast({
-        startingBalance,
-        transactions,
-        extraSaveMonthly: extraSave,
-        cutSubscriptionsMonthly: cutSubscriptions,
-      }),
-    [startingBalance, transactions, extraSave, cutSubscriptions],
+      detectRecurringSeries(
+        transactions.map((tx) => ({
+          date: tx.date,
+          amount: Number(tx.amount),
+          description: tx.description,
+          merchant_name: tx.merchant_name,
+          is_income: tx.is_income,
+          category: tx.category,
+          currency: tx.currency,
+          pending: tx.pending,
+          is_internal_transfer: tx.is_internal_transfer,
+        }))
+      ),
+    [transactions]
   );
 
-  const chartData = forecast.points.filter((_, i) => i % 3 === 0 || i === forecast.points.length - 1);
+  const points = useMemo(
+    () =>
+      projectCashFlow({
+        startingBalance,
+        recurring: series,
+        averageDailyVariableSpend: averageDailyVariableSpend(transactions),
+        days: horizon,
+        lowBalanceThreshold: threshold,
+        scenarios: {
+          extraMonthlySave: extraSave,
+          cutSubscriptionsMonthly: cutSubscriptions,
+        },
+      }),
+    [startingBalance, series, transactions, horizon, threshold, extraSave, cutSubscriptions]
+  );
+
+  const chartData = points.map((point) => ({
+    label: point.weekEnd.slice(5),
+    balance: point.projectedBalance,
+  }));
+  const alerts = points.filter((point) => point.lowBalance);
   const empty = transactions.length === 0 && cash.accountsWithBalance === 0;
+  const ending = points[points.length - 1]?.projectedBalance ?? startingBalance;
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="font-heading text-3xl font-light tracking-tight">Forecast</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          A 90-day cash view from recent activity, with simple save and subscription scenarios.
+          A 30–90 day cash view from recurring items and average variable spend.
+          Insights, not advice.
         </p>
       </div>
 
@@ -66,7 +99,7 @@ export function ForecastClient({
         <div className={cn(brandClasses.mockCard, "py-12 text-center")}>
           <p className="text-lg font-medium">No forecast yet</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Connect your bank so balances and transactions can feed the 90-day view.
+            Connect your bank so balances and transactions can feed the cash view.
           </p>
           <div className="mt-6">
             <ButtonLink href="/accounts" className={brandClasses.btnPrimary}>
@@ -76,9 +109,9 @@ export function ForecastClient({
         </div>
       ) : (
         <>
-          <EditorialCard title="90-day cash" index="90D" subtitle="Projected from recent net cash flow">
+          <EditorialCard title={`${horizon}-day cash`} index="CASH" subtitle="Projected from recurring items and recent spend">
             <p className={`${brandClasses.mockSerifStat} text-foreground`}>
-              {formatCurrencyPlain(forecast.points[forecast.points.length - 1]?.balance ?? startingBalance, currency)}
+              {formatCurrencyPlain(ending, currency)}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
               Starting from {formatCurrencyPlain(startingBalance, currency)}
@@ -124,7 +157,37 @@ export function ForecastClient({
             <div className="space-y-5">
               <label className="block space-y-2">
                 <div className="flex items-center justify-between text-sm">
-                  <span>Extra save £ / month</span>
+                  <span>Horizon</span>
+                  <span className="font-mono">{horizon} days</span>
+                </div>
+                <input
+                  type="range"
+                  min={30}
+                  max={90}
+                  step={30}
+                  value={horizon}
+                  onChange={(e) => setHorizon(Number(e.target.value))}
+                  className="w-full accent-[var(--accent)]"
+                />
+              </label>
+              <label className="block space-y-2">
+                <div className="flex items-center justify-between text-sm">
+                  <span>Low-balance threshold</span>
+                  <span className="font-mono">{formatCurrencyPlain(threshold, currency)}</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={2000}
+                  step={50}
+                  value={threshold}
+                  onChange={(e) => setThreshold(Number(e.target.value))}
+                  className="w-full accent-[var(--accent)]"
+                />
+              </label>
+              <label className="block space-y-2">
+                <div className="flex items-center justify-between text-sm">
+                  <span>Extra save / month</span>
                   <span className="font-mono">{formatCurrencyPlain(extraSave, currency)}</span>
                 </div>
                 <input
@@ -139,7 +202,7 @@ export function ForecastClient({
               </label>
               <label className="block space-y-2">
                 <div className="flex items-center justify-between text-sm">
-                  <span>Cut subscriptions £ / month</span>
+                  <span>Cut subscriptions / month</span>
                   <span className="font-mono">{formatCurrencyPlain(cutSubscriptions, currency)}</span>
                 </div>
                 <input
@@ -153,23 +216,28 @@ export function ForecastClient({
                 />
               </label>
               <p className="text-xs text-muted-foreground">
-                Insights, not advice. Scenarios adjust the daily run-rate; they are not a guarantee.
+                Insights, not advice. Scenarios adjust projected cash; they are not a guarantee.
               </p>
             </div>
           </EditorialCard>
 
-          <EditorialCard title="Low-balance alerts" index="ALERT">
-            {forecast.lowBalanceAlerts.length === 0 ? (
+          <EditorialCard title="Low-balance weeks" index="ALERT">
+            {alerts.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                No low-balance days in this 90-day view at the current run-rate.
+                No weeks fall below {formatCurrencyPlain(threshold, currency)} in this view.
               </p>
             ) : (
               <div className="divide-y divide-border/60">
-                {forecast.lowBalanceAlerts.map((alert) => (
-                  <div key={alert.date} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                    <p className="text-sm">{alert.message}</p>
+                {alerts.map((alert) => (
+                  <div
+                    key={alert.weekStart}
+                    className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                  >
+                    <p className="text-sm">
+                      Week of {alert.weekStart} projected below threshold
+                    </p>
                     <p className="font-mono text-sm">
-                      {formatCurrencyPlain(alert.balance, currency)}
+                      {formatCurrencyPlain(alert.projectedBalance, currency)}
                     </p>
                   </div>
                 ))}

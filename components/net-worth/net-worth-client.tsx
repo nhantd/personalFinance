@@ -82,7 +82,7 @@ export function NetWorthClient({
   const router = useRouter();
   const cash = sumAccountCash(accounts, defaultCurrency, fxRates, defaultCurrency);
   const cashAccounts = accounts.filter((account) => accountCashBalance(account) != null);
-  const displayedNetWorth = breakdown.netWorth + cash.total;
+  const displayedNetWorth = breakdown.netWorth;
 
   async function handleDelete(id: string) {
     const res = await fetch(`/api/assets?id=${id}`, { method: "DELETE" });
@@ -138,7 +138,7 @@ export function NetWorthClient({
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {(
           [
-            { key: "cash", label: "Cash", value: cash.total },
+            { key: "cash", label: "Cash", value: breakdown.cash || cash.total },
             { key: "investments", label: "Investments", value: breakdown.investments },
             { key: "property", label: "Property", value: breakdown.property },
             { key: "other", label: "Other", value: breakdown.other },

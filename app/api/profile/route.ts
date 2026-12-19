@@ -44,12 +44,50 @@ export async function DELETE() {
       );
   }
 
+  const { data: connections } = await supabase
+    .from("bank_connections")
+    .select("id")
+    .eq("user_id", user.id);
+
+  if (connections?.length) {
+    const { isPlaidConfigured } = await import("@/lib/openbanking/config");
+    const { decryptAccessToken } = await import("@/lib/openbanking/crypto");
+    const { getOpenBankingProvider } = await import("@/lib/openbanking");
+
+    for (const connection of connections) {
+      const { data: secret } = await admin
+        .from("bank_connection_secrets")
+        .select("encrypted_access_token")
+        .eq("connection_id", connection.id)
+        .maybeSingle();
+
+      if (secret?.encrypted_access_token && isPlaidConfigured()) {
+        try {
+          await getOpenBankingProvider().revokeConnection(
+            decryptAccessToken(secret.encrypted_access_token)
+          );
+        } catch (revokeError) {
+          console.error("Failed to revoke Open Banking connection:", revokeError);
+        }
+      }
+
+      await admin
+        .from("bank_connection_secrets")
+        .delete()
+        .eq("connection_id", connection.id);
+    }
+  }
+
   await supabase.from("transactions").delete().eq("user_id", user.id);
   await supabase.from("statements").delete().eq("user_id", user.id);
   await supabase.from("chat_sessions").delete().eq("user_id", user.id);
   await supabase.from("asset_snapshots").delete().eq("user_id", user.id);
   await supabase.from("assets").delete().eq("user_id", user.id);
   await supabase.from("accounts").delete().eq("user_id", user.id);
+  await supabase.from("bank_connections").delete().eq("user_id", user.id);
+  await supabase.from("recurring_series").delete().eq("user_id", user.id);
+  await supabase.from("goals").delete().eq("user_id", user.id);
+  await supabase.from("checkins").delete().eq("user_id", user.id);
 
   return NextResponse.json({ success: true });
 }

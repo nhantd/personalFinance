@@ -12,7 +12,7 @@ export function HeroMockCard() {
         </span>
         <span className="flex shrink-0 items-center gap-2 text-xs font-sans font-semibold uppercase tracking-wide text-accent">
           <span className="h-2 w-2 animate-pulse rounded-full bg-success" />
-          Reading
+          Live
         </span>
       </div>
 

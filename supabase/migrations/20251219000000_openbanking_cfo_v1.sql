@@ -69,6 +69,12 @@ create unique index if not exists idx_transactions_account_provider_tx
   on public.transactions(account_id, provider_transaction_id)
   where provider_transaction_id is not null;
 
+update public.transactions t
+set source = 'manual'
+from public.statements s
+where t.statement_id = s.id
+  and s.file_path = 'manual';
+
 create index if not exists idx_transactions_user_source on public.transactions(user_id, source);
 create index if not exists idx_transactions_account_pending on public.transactions(account_id, pending);
 
@@ -128,6 +134,8 @@ create table if not exists public.checkins (
   created_at timestamptz not null default now()
 );
 
+create unique index if not exists idx_checkins_user_kind_period
+  on public.checkins(user_id, kind, period_start, period_end);
 create index if not exists idx_checkins_user_period on public.checkins(user_id, period_end desc);
 create index if not exists idx_checkins_user_kind on public.checkins(user_id, kind);
 

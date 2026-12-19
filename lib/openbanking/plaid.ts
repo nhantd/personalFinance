@@ -68,7 +68,7 @@ function defaultRedirectUri(): string | undefined {
   if (fromEnv) return fromEnv;
   const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
   if (!appUrl) return undefined;
-  return `${appUrl.replace(/\/$/, "")}/settings`;
+  return `${appUrl.replace(/\/$/, "")}/accounts`;
 }
 
 function defaultWebhookUrl(): string | undefined {
@@ -342,9 +342,11 @@ export function createPlaidAdapter(): OpenBankingProviderAdapter & {
       modified: response.data.modified.map((tx) =>
         normalizeTransaction(asPlaidTransaction(tx))
       ),
-      removed: response.data.removed.map((tx) => ({
-        providerTransactionId: tx.transaction_id,
-      })),
+      removed: response.data.removed.flatMap((tx) =>
+        tx.transaction_id
+          ? [{ providerTransactionId: tx.transaction_id }]
+          : []
+      ),
       nextCursor: response.data.next_cursor || null,
       hasMore: response.data.has_more,
     };

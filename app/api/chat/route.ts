@@ -1,8 +1,18 @@
-import { streamText, convertToModelMessages, type UIMessage } from "ai";
+import {
+  convertToModelMessages,
+  createUIMessageStream,
+  createUIMessageStreamResponse,
+  streamText,
+  type UIMessage,
+} from "ai";
 import { claudeModel } from "@/lib/ai/model";
 import { createClient } from "@/lib/supabase/server";
 import { buildChatContext, CHAT_SYSTEM_PROMPT } from "@/lib/ai/chat-context";
-import type { Transaction } from "@/lib/types/database";
+import { detectAdviceSeeking } from "@/lib/ai/guardrails";
+import { detectSeries, averageDailyVariableSpend } from "@/lib/cfo/metrics";
+import { projectCashFlow } from "@/lib/finance/forecast";
+import { sumAccountCash } from "@/lib/finance/cash";
+import type { Account, Transaction } from "@/lib/types/database";
 
 export const maxDuration = 60;
 
@@ -61,14 +71,63 @@ export async function POST(request: Request) {
     }
   }
 
-  const { data: transactions } = await supabase
-    .from("transactions")
-    .select("*")
-    .eq("user_id", user.id)
-    .order("date", { ascending: false })
-    .limit(500);
+  const guard = detectAdviceSeeking(lastUserMessage);
+  if (guard.blocked && guard.refusalMessage) {
+    const refusal = guard.refusalMessage;
+    if (activeSessionId) {
+      await supabase.from("chat_messages").insert({
+        session_id: activeSessionId,
+        role: "assistant",
+        content: refusal,
+      });
+    }
 
-  const context = buildChatContext((transactions ?? []) as Transaction[]);
+    const stream = createUIMessageStream({
+      execute: ({ writer }) => {
+        writer.write({ type: "text-start", id: "refusal" });
+        writer.write({ type: "text-delta", id: "refusal", delta: refusal });
+        writer.write({ type: "text-end", id: "refusal" });
+      },
+    });
+
+    return createUIMessageStreamResponse({
+      stream,
+      headers: { "X-Session-Id": activeSessionId ?? "" },
+    });
+  }
+
+  const [{ data: transactions }, { data: accounts }] = await Promise.all([
+    supabase
+      .from("transactions")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("date", { ascending: false })
+      .limit(500),
+    supabase.from("accounts").select("*").eq("user_id", user.id),
+  ]);
+
+  const txList = (transactions ?? []) as Transaction[];
+  const accountList = (accounts ?? []) as Account[];
+  const recurring = detectSeries(txList);
+  const cash = sumAccountCash(accountList, accountList[0]?.currency ?? "GBP");
+  const forecast = projectCashFlow({
+    startingBalance: cash.total,
+    recurring,
+    averageDailyVariableSpend: averageDailyVariableSpend(txList),
+    days: 90,
+    lowBalanceThreshold: 0,
+  });
+
+  const context = buildChatContext(txList, {
+    balances: accountList.map((account) => ({
+      name: account.name,
+      currentBalance: account.current_balance,
+      availableBalance: account.available_balance,
+      currency: account.currency,
+    })),
+    recurringSeries: recurring,
+    forecastSnippet: forecast,
+  });
 
   const result = streamText({
     model: claudeModel,

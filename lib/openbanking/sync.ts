@@ -311,7 +311,7 @@ async function refreshInternalTransferFlags(
   userId: string
 ) {
   const since = new Date();
-  since.setDate(since.getDate() - 14);
+  since.setDate(since.getDate() - 400);
   const sinceDate = since.toISOString().slice(0, 10);
 
   const { data, error } = await admin
@@ -444,6 +444,14 @@ export async function syncBankConnection(
     );
 
     await refreshInternalTransferFlags(admin, row.user_id);
+    try {
+      const { refreshRecurringSeries } = await import(
+        "@/lib/openbanking/recurring-store"
+      );
+      await refreshRecurringSeries(admin, row.user_id);
+    } catch (recurringError) {
+      console.error("Recurring series refresh failed:", recurringError);
+    }
 
     let consentExpiresAt = row.consent_expires_at;
     try {

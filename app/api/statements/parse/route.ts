@@ -75,6 +75,7 @@ export async function POST(request: Request) {
       currency,
       category: t.category ?? (t.is_income ? "income" : "other"),
       is_income: t.is_income,
+      source: "legacy_upload",
     }));
 
     await supabase.from("transactions").delete().eq("statement_id", statementId);
