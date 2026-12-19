@@ -75,9 +75,9 @@ export function PrivacySection() {
                 Your data stays yours
               </h2>
               <p className="mt-4 leading-relaxed text-muted-foreground">
-                Your statements, your upload, your call. {BRAND.name} encrypts
-                your data, never sells it, and lets you delete everything with
-                one click in Settings.
+                Read-only Open Banking, your call. {BRAND.name} never sees your
+                bank password, encrypts your data, never sells it, and lets you
+                revoke access or delete everything in Settings.
               </p>
             </div>
           </RevealOnScroll>

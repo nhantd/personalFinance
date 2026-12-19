@@ -2,12 +2,18 @@ import type { Asset, AssetSnapshot, AssetKind, Currency } from "@/lib/types/data
 import { type FxContext, toBaseCurrency } from "@/lib/finance/fx-context";
 
 export interface NetWorthBreakdown {
+  cash: number;
   investments: number;
   property: number;
   other: number;
   liabilities: number;
   totalDebt: number;
   netWorth: number;
+}
+
+export interface ConnectedCashBalance {
+  amount: number;
+  currency: Currency;
 }
 
 export interface NetWorthHistoryPoint {
@@ -20,13 +26,26 @@ export interface NetWorthHistoryPoint {
 
 export function computeCurrentNetWorth(
   assets: Asset[],
-  fx: FxContext
+  fx: FxContext,
+  connectedCashBalances: ConnectedCashBalance[] = [],
+  connectedLiabilityBalances: ConnectedCashBalance[] = []
 ): NetWorthBreakdown {
+  let cash = 0;
   let investments = 0;
   let property = 0;
   let other = 0;
   let liabilities = 0;
   let totalDebt = 0;
+
+  for (const balance of connectedCashBalances) {
+    cash += toBaseCurrency(Number(balance.amount) || 0, balance.currency, fx);
+  }
+
+  for (const balance of connectedLiabilityBalances) {
+    const owed = Math.abs(toBaseCurrency(Number(balance.amount) || 0, balance.currency, fx));
+    liabilities += owed;
+    totalDebt += owed;
+  }
 
   for (const asset of assets) {
     const currency = asset.currency as Currency;
@@ -49,12 +68,13 @@ export function computeCurrentNetWorth(
   }
 
   return {
+    cash,
     investments,
     property,
     other,
     liabilities,
     totalDebt,
-    netWorth: investments + property + other - liabilities,
+    netWorth: cash + investments + property + other - liabilities,
   };
 }
 

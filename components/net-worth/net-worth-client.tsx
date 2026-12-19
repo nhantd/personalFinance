@@ -29,9 +29,10 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { formatCurrencyPlain } from "@/lib/finance/aggregates";
+import { accountCashBalance, sumAccountCash } from "@/lib/finance/cash";
 import { CurrencyBadge, CurrencyHint } from "@/components/ui/currency-badge";
 import type { NetWorthBreakdown, NetWorthHistoryPoint } from "@/lib/finance/net-worth";
-import type { Asset, AssetKind, Currency } from "@/lib/types/database";
+import type { Account, Asset, AssetKind, Currency } from "@/lib/types/database";
 import {
   INVESTMENT_SUBTYPES,
   LIABILITY_SUBTYPES,
@@ -46,8 +47,10 @@ interface NetWorthClientProps {
   breakdown: NetWorthBreakdown;
   history: NetWorthHistoryPoint[];
   assets: Asset[];
+  accounts: Account[];
   defaultCurrency: Currency;
   convertedBalances: Record<string, number>;
+  fxRates: Record<string, number>;
 }
 
 function subtypeLabel(kind: AssetKind, subtype: string): string {
@@ -71,10 +74,15 @@ export function NetWorthClient({
   breakdown,
   history,
   assets,
+  accounts,
   defaultCurrency,
   convertedBalances,
+  fxRates,
 }: NetWorthClientProps) {
   const router = useRouter();
+  const cash = sumAccountCash(accounts, defaultCurrency, fxRates, defaultCurrency);
+  const cashAccounts = accounts.filter((account) => accountCashBalance(account) != null);
+  const displayedNetWorth = breakdown.netWorth;
 
   async function handleDelete(id: string) {
     const res = await fetch(`/api/assets?id=${id}`, { method: "DELETE" });
@@ -113,18 +121,24 @@ export function NetWorthClient({
 
       <EditorialCard title="Net worth today" index="HERO">
         <p className={`${brandClasses.mockSerifStat} text-foreground`}>
-          {formatCurrencyPlain(breakdown.netWorth, defaultCurrency)}
+          {formatCurrencyPlain(displayedNetWorth, defaultCurrency)}
         </p>
         {breakdown.totalDebt > 0 && (
           <p className="mt-1 text-xs text-muted-foreground">
             Includes {formatCurrencyPlain(breakdown.totalDebt, defaultCurrency)} in debt
           </p>
         )}
+        {cash.accountsWithBalance > 0 && (
+          <p className="mt-1 text-xs text-muted-foreground">
+            Includes {formatCurrencyPlain(cash.total, defaultCurrency)} cash from account balances
+          </p>
+        )}
       </EditorialCard>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {(
           [
+            { key: "cash", label: "Cash", value: breakdown.cash || cash.total },
             { key: "investments", label: "Investments", value: breakdown.investments },
             { key: "property", label: "Property", value: breakdown.property },
             { key: "other", label: "Other", value: breakdown.other },
@@ -133,6 +147,11 @@ export function NetWorthClient({
         ).map(({ key, label, value }, i) => (
           <EditorialCard key={key} title={label} index={`0${i + 1}`} variant="compact">
             <p className="font-mono text-lg">{formatCurrencyPlain(value, defaultCurrency)}</p>
+            {key === "cash" && (
+              <Link href="/accounts" className="mt-1 text-xs text-accent hover:underline">
+                Manage accounts
+              </Link>
+            )}
             {key === "investments" && (
               <Link href="/investments" className="mt-1 text-xs text-accent hover:underline">
                 Manage investments
@@ -199,16 +218,53 @@ export function NetWorthClient({
         )}
       </EditorialCard>
 
-      {assets.length === 0 ? (
+      {cashAccounts.length > 0 && (
+        <EditorialCard
+          title="Cash"
+          index="CASH"
+          subtitle={`${cashAccounts.length} account${cashAccounts.length === 1 ? "" : "s"}`}
+        >
+          <div className="divide-y divide-border/60">
+            {cashAccounts.map((account) => {
+              const balance = accountCashBalance(account) ?? 0;
+              return (
+                <div
+                  key={account.id}
+                  className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium">{account.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {[account.institution, account.mask ? `•••• ${account.mask}` : null]
+                        .filter(Boolean)
+                        .join(" · ") || "Account balance"}
+                      {account.balance_as_of ? ` · as of ${account.balance_as_of}` : ""}
+                    </p>
+                  </div>
+                  <p className="font-mono text-sm">
+                    {formatCurrencyPlain(balance, account.currency)}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </EditorialCard>
+      )}
+
+      {assets.length === 0 && cashAccounts.length === 0 ? (
         <EditorialCard title="Get started" index="START">
           <p className="text-sm text-muted-foreground">
-            Add assets or liabilities to track your net worth.{" "}
+            Connect your bank for cash balances, or add assets and liabilities to track net worth.{" "}
+            <Link href="/accounts" className="text-accent hover:underline">
+              Connect your bank
+            </Link>
+            {" · "}
             <Link href="/investments" className="text-accent hover:underline">
               Add investments
             </Link>
           </p>
         </EditorialCard>
-      ) : (
+      ) : assets.length === 0 ? null : (
         (["property", "other", "liability"] as AssetKind[]).map((kind) => {
           const items = grouped[kind];
           if (items.length === 0) return null;

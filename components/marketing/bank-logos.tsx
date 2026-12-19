@@ -16,7 +16,7 @@ export function BankLogosStrip() {
     <div className="border-t border-border bg-card py-5 animate-in fade-in duration-700">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-6 gap-y-3 px-4 sm:px-6">
         <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-          Reads statements from
+          Connects with
         </p>
         <div className="flex flex-wrap items-center justify-center gap-6">
           {BANKS.map(({ id, name, logo }, i) => (

@@ -30,7 +30,7 @@ export function AskMonaeBubble() {
             </span>
             <div className="min-w-0 flex-1">
               <p className="font-semibold leading-tight text-foreground">Ask Monae</p>
-              <p className="text-xs text-muted-foreground">Ask me about your finances</p>
+              <p className="text-xs text-muted-foreground">Insights, not advice</p>
             </div>
             <div className="flex shrink-0 items-center gap-0.5">
               <Button

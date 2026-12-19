@@ -10,16 +10,16 @@ export const SECURITY_DOCUMENT: LegalDocumentMeta = {
       id: "overview",
       title: "Overview",
       paragraphs: [
-        "Monae is built privacy-first. We designed the platform so you can understand your finances without handing over bank credentials or granting Open Banking access.",
+        "Monae is built privacy-first. Bank connections use FCA-regulated, read-only Open Banking. You sign in at your own bank, and Monae never sees or stores your bank password.",
         "This page summarizes the technical and operational measures we use to protect your data. For details on what we collect and how we use it, see our Privacy Policy.",
       ],
     },
     {
       id: "no-credentials",
-      title: "No bank credentials",
+      title: "Read-only Open Banking",
       paragraphs: [
-        "Monae never asks for your bank login, password, PIN, or security questions. You upload statements as CSV or PDF files that you export from your bank.",
-        "We do not use Open Banking, screen scraping, or automated bank logins. Your credentials stay with your bank.",
+        "Monae never asks for your bank login, password, PIN, or security questions. You approve access at your bank through the regulated Open Banking provider.",
+        "Access is read-only: Monae cannot move money. You can disconnect a bank in Monae or at your bank at any time. Provider access tokens are encrypted at rest and are never sent to the browser.",
       ],
     },
     {
@@ -35,7 +35,7 @@ export const SECURITY_DOCUMENT: LegalDocumentMeta = {
       title: "Access controls",
       paragraphs: [
         "Monae uses row-level security (RLS) on database tables so each user can only access their own records.",
-        "Uploaded statement files are stored in private storage buckets scoped to your account. Application access is restricted through authenticated API routes.",
+        "Any previously uploaded statement files remain in private storage scoped to your account. Application access is restricted through authenticated API routes. Connected-bank access tokens are encrypted and never sent to the browser.",
         "We apply the principle of least privilege for internal access to production systems.",
       ],
     },
@@ -51,7 +51,7 @@ export const SECURITY_DOCUMENT: LegalDocumentMeta = {
       id: "deletion",
       title: "Data deletion",
       paragraphs: [
-        "You can delete all your uploaded data — statements, transactions, net worth entries, and chat history — with one click from Settings.",
+        "You can delete all your data — bank connections, synced transactions, previously uploaded statements, net worth entries, and chat history — with one click from Settings.",
         "Deletion is designed to remove your financial records from active systems. Residual copies in backups may persist briefly before being overwritten.",
       ],
     },
@@ -60,7 +60,7 @@ export const SECURITY_DOCUMENT: LegalDocumentMeta = {
       title: "AI data handling",
       paragraphs: [
         "When you use AI features, only the data needed for that request is sent to Anthropic for processing. We never send bank credentials because we never collect them.",
-        "AI outputs are generated from your uploaded data and should be verified before you rely on them for important decisions.",
+        "AI outputs are generated from your connected and snapshot data and should be verified before you rely on them for important decisions.",
       ],
     },
     {

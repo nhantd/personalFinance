@@ -11,7 +11,7 @@ import {
   computeLiabilityBalance,
   computeNetWorthHistory,
 } from "@/lib/finance/net-worth";
-import type { Asset, AssetSnapshot } from "@/lib/types/database";
+import type { Account, Asset, AssetSnapshot } from "@/lib/types/database";
 
 export default async function NetWorthPage() {
   const supabase = await createClient();
@@ -22,7 +22,7 @@ export default async function NetWorthPage() {
   const profile = await getUserProfile(supabase, user!.id);
   const baseCurrency = getBaseCurrency(profile);
 
-  const [{ data: assets }, { data: snapshots }] = await Promise.all([
+  const [{ data: assets }, { data: snapshots }, { data: accounts }] = await Promise.all([
     supabase
       .from("assets")
       .select("*")
@@ -33,13 +33,47 @@ export default async function NetWorthPage() {
       .select("*")
       .eq("user_id", user!.id)
       .order("recorded_at", { ascending: true }),
+    supabase
+      .from("accounts")
+      .select("*")
+      .eq("user_id", user!.id)
+      .order("created_at", { ascending: true }),
   ]);
 
   const assetList = (assets ?? []) as Asset[];
   const snapshotList = (snapshots ?? []) as AssetSnapshot[];
+  const accountList = (accounts ?? []) as Account[];
 
-  const fx = await createFxContext(baseCurrency, collectAssetCurrencies(assetList));
-  const breakdown = computeCurrentNetWorth(assetList, fx);
+  const fx = await createFxContext(baseCurrency, [
+    ...collectAssetCurrencies(assetList),
+    ...accountList.map((account) => account.currency),
+  ]);
+  const connectedCash = accountList
+    .filter((account) => account.current_balance != null)
+    .filter((account) => {
+      const type = (account.account_type ?? "").toLowerCase();
+      return type !== "credit" && type !== "credit card" && !type.includes("loan");
+    })
+    .map((account) => ({
+      amount: Number(account.current_balance),
+      currency: account.currency,
+    }));
+  const connectedLiabilities = accountList
+    .filter((account) => account.current_balance != null)
+    .filter((account) => {
+      const type = (account.account_type ?? "").toLowerCase();
+      return type.includes("credit") || type.includes("loan");
+    })
+    .map((account) => ({
+      amount: Number(account.current_balance),
+      currency: account.currency,
+    }));
+  const breakdown = computeCurrentNetWorth(
+    assetList,
+    fx,
+    connectedCash,
+    connectedLiabilities
+  );
   const history = computeNetWorthHistory(assetList, snapshotList, fx);
 
   const convertedBalances: Record<string, number> = {};
@@ -56,8 +90,10 @@ export default async function NetWorthPage() {
         breakdown={breakdown}
         history={history}
         assets={assetList}
+        accounts={accountList}
         defaultCurrency={baseCurrency}
         convertedBalances={convertedBalances}
+        fxRates={fx.rates}
       />
     </Suspense>
   );

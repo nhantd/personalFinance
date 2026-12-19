@@ -18,7 +18,7 @@ import type { Account, Currency, Transaction } from "@/lib/types/database";
 import { ButtonLink } from "@/components/ui/button-link";
 import { CurrencyHint } from "@/components/ui/currency-badge";
 import { brandClasses } from "@/lib/brand";
-import { Upload } from "lucide-react";
+import { Building2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface BudgetClientProps {
@@ -97,11 +97,11 @@ export function BudgetClient({
         <div className={cn(brandClasses.mockCard, "py-16 text-center")}>
           <p className="text-lg font-medium">No data yet</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Upload a bank statement to see your income, spending, and surplus.
+            Connect your bank to see your income, spending, and surplus.
           </p>
-          <ButtonLink href="/upload" className={`mt-6 ${brandClasses.btnPrimary}`}>
-            <Upload className="mr-2 h-4 w-4 inline" />
-            Upload statement
+          <ButtonLink href="/accounts" className={`mt-6 ${brandClasses.btnPrimary}`}>
+            <Building2 className="mr-2 h-4 w-4 inline" />
+            Connect your bank
           </ButtonLink>
         </div>
       ) : isPending ? (

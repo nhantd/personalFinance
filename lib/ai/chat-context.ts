@@ -5,10 +5,33 @@ import {
   filterTransactionsByPeriod,
   getPeriodFilters,
 } from "@/lib/finance/aggregates";
+import type { RecurringSeriesCandidate } from "@/lib/finance/recurring";
+import type { CashFlowWeekPoint } from "@/lib/finance/forecast";
 
-export function buildChatContext(transactions: Transaction[]): string {
-  if (transactions.length === 0) {
-    return "The user has not uploaded any transactions yet.";
+export interface ChatAccountBalance {
+  name: string;
+  currentBalance: number | null;
+  availableBalance?: number | null;
+  currency: string;
+}
+
+export interface ChatContextExtras {
+  balances?: ChatAccountBalance[];
+  recurringSeries?: Array<
+    Pick<
+      RecurringSeriesCandidate,
+      "displayName" | "cadence" | "avgAmount" | "kind" | "nextExpectedDate"
+    >
+  >;
+  forecastSnippet?: CashFlowWeekPoint[] | string;
+}
+
+export function buildChatContext(
+  transactions: Transaction[],
+  extras?: ChatContextExtras
+): string {
+  if (transactions.length === 0 && !extras?.balances?.length) {
+    return "The user has not connected a bank or added any transactions yet.";
   }
 
   const periods = getPeriodFilters();
@@ -25,7 +48,12 @@ export function buildChatContext(transactions: Transaction[]): string {
   const allTime = computeSummary(transactions);
   const thisMonthSummary = computeSummary(thisMonth);
   const lastMonthSummary = computeSummary(lastMonth);
-  const recurring = detectRecurring(transactions);
+  const recurringLabels = extras?.recurringSeries?.length
+    ? extras.recurringSeries.map(
+        (item) =>
+          `${item.displayName} (${item.kind}, ${item.cadence}, ${item.avgAmount.toFixed(2)})`
+      )
+    : detectRecurring(transactions);
 
   const sampleTransactions = transactions
     .slice(0, 15)
@@ -34,6 +62,37 @@ export function buildChatContext(transactions: Transaction[]): string {
         `${t.date} | ${t.description} | ${t.is_income ? "+" : "-"}${Math.abs(Number(t.amount))} ${t.currency} | ${t.category}`
     )
     .join("\n");
+
+  const balancesBlock =
+    extras?.balances && extras.balances.length > 0
+      ? extras.balances
+          .map((account) => {
+            const current =
+              account.currentBalance === null
+                ? "unknown"
+                : account.currentBalance.toFixed(2);
+            const available =
+              account.availableBalance === null ||
+              account.availableBalance === undefined
+                ? ""
+                : `, available ${account.availableBalance.toFixed(2)}`;
+            return `- ${account.name}: ${current} ${account.currency}${available}`;
+          })
+          .join("\n")
+      : "No connected account balances provided.";
+
+  let forecastBlock = "No cash-flow forecast provided.";
+  if (typeof extras?.forecastSnippet === "string" && extras.forecastSnippet) {
+    forecastBlock = extras.forecastSnippet;
+  } else if (Array.isArray(extras?.forecastSnippet) && extras.forecastSnippet.length > 0) {
+    forecastBlock = extras.forecastSnippet
+      .slice(0, 8)
+      .map(
+        (point) =>
+          `${point.weekStart}–${point.weekEnd}: balance ${point.projectedBalance.toFixed(2)}${point.lowBalance ? " (low balance)" : ""}`
+      )
+      .join("\n");
+  }
 
   return `FINANCIAL DATA SUMMARY (computed from ${transactions.length} transactions)
 
@@ -53,20 +112,34 @@ LAST MONTH:
 - Outflows: ${lastMonthSummary.totalOutflows.toFixed(2)}
 - Surplus: ${lastMonthSummary.surplus.toFixed(2)}
 
-RECURRING CHARGES (detected): ${recurring.join(", ") || "None detected"}
+ACCOUNT BALANCES:
+${balancesBlock}
+
+RECURRING SERIES: ${recurringLabels.join(", ") || "None detected"}
+
+CASH-FLOW FORECAST:
+${forecastBlock}
 
 SAMPLE TRANSACTIONS:
-${sampleTransactions}
+${sampleTransactions || "None"}
 
-Answer questions using only this data. Cite specific figures. Do not give generic financial advice. If data is insufficient, say so.`;
+Answer questions using only this data. Cite specific figures. Insights, not advice. If data is insufficient, say so.`;
 }
 
-export const CHAT_SYSTEM_PROMPT = `You are a personal finance assistant for a privacy-first app. Users upload bank statements — you never see bank credentials.
+export const CHAT_SYSTEM_PROMPT = `You are Monae, a personal finance insights assistant. Users connect bank accounts or add transactions — you never see bank login credentials.
+
+Insights, not advice.
+
+FCA / UK guardrails:
+- Provide factual insights computed from the user's own data only
+- Do NOT give regulated financial advice or personal recommendations
+- Do NOT recommend specific investments, pensions, mortgages, insurance, credit products, or debt-repayment strategies
+- If the user asks for a recommendation or "what should I do" on those topics, refuse and point them to free impartial guidance at MoneyHelper (https://www.moneyhelper.org.uk/)
+- You are not authorised by the FCA to provide regulated advice
 
 Rules:
-- Answer ONLY from the provided financial summary and transaction data
+- Answer ONLY from the provided financial summary, balances, recurring series, forecast, and transaction data
 - Always cite specific numbers from the data
 - Be direct and honest, even when the news isn't good
-- Do NOT provide generic financial advice or recommend specific products
 - If asked something outside the data, explain what data would be needed
-- Keep answers concise and actionable`;
+- Keep answers concise and actionable as insights, not advice`;

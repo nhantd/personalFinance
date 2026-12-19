@@ -99,7 +99,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       </h1>
       <p className={brandClasses.authSubheading}>
         {mode === "signup"
-          ? "No bank credentials. Upload a statement and see insights in about one minute."
+          ? "Connect your bank in about 60 seconds. Read-only Open Banking — we never see your password."
           : "Sign in to your account"}
       </p>
 

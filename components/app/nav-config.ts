@@ -1,7 +1,12 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  Building2,
+  CalendarCheck,
+  Flag,
   Landmark,
+  LineChart,
   List,
+  Repeat,
   Settings,
   Target,
   TrendingUp,
@@ -25,8 +30,18 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Everyday",
     items: [
       { href: "/dashboard", label: "Spending", icon: Wallet, mobileShortLabel: "Spending" },
-      { href: "/budget", label: "Budget", icon: Target, mobileShortLabel: "Budget" },
+      { href: "/accounts", label: "Accounts", icon: Building2, mobileShortLabel: "Accounts" },
       { href: "/transactions", label: "Transactions", icon: List, mobileShortLabel: "Txns" },
+      { href: "/budget", label: "Budget", icon: Target, mobileShortLabel: "Budget" },
+    ],
+  },
+  {
+    label: "CFO",
+    items: [
+      { href: "/check-in", label: "Check-in", icon: CalendarCheck },
+      { href: "/forecast", label: "Forecast", icon: LineChart },
+      { href: "/subscriptions", label: "Subscriptions", icon: Repeat },
+      { href: "/goals", label: "Goals", icon: Flag },
     ],
   },
   {
@@ -47,7 +62,7 @@ export const SETTINGS_ITEM: NavItem = {
 export const MOBILE_TABS: NavItem[] = NAV_GROUPS[0].items;
 
 export const MOBILE_MORE_ITEMS: NavItem[] = [
-  ...NAV_GROUPS[1].items,
+  ...NAV_GROUPS.slice(1).flatMap((group) => group.items),
   SETTINGS_ITEM,
 ];
 

@@ -276,9 +276,9 @@ export function SettingsPageClient({
         <SettingsCard title="Danger zone" variant="danger">
           <div className="py-4">
             <p className="text-sm text-muted-foreground">
-              Permanently delete your statements, transactions, net worth
-              entries, and chat history. Your account stays active — only your
-              data is removed.
+              Permanently delete your connected account data, transactions, net
+              worth entries, and chat history. Your account stays active — only
+              your data is removed.
             </p>
             <AlertDialog>
               <AlertDialogTrigger className="mt-4">
@@ -295,9 +295,9 @@ export function SettingsPageClient({
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete all data?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This will permanently remove all uploaded statements, parsed
-                    transactions, net worth entries, and chat history. This
-                    action cannot be undone.
+                    This will permanently remove connected bank data, transactions,
+                    net worth entries, and chat history. This action cannot be
+                    undone.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -355,13 +355,13 @@ export function SettingsPageClient({
           title="Data management"
           headerAction={
             <span className={cn(brandClasses.label, "text-[9px] text-accent")}>
-              No bank login · ever
+              Read-only Open Banking
             </span>
           }
         >
           <SettingsRow
             label="Stored transactions"
-            description="Transaction data from your uploaded statements"
+            description="Transaction data from connected banks and earlier imports"
           >
             <span className="text-sm text-muted-foreground">
               {stats.transactions} transaction
@@ -371,7 +371,7 @@ export function SettingsPageClient({
 
           <SettingsRow
             label="Bank accounts"
-            description="Accounts created from your uploads"
+            description="Bank and cash accounts linked to Monae"
           >
             <span className="text-sm text-muted-foreground">
               {stats.accounts} account{stats.accounts === 1 ? "" : "s"}
@@ -389,7 +389,7 @@ export function SettingsPageClient({
 
           <SettingsRow
             label="Delete all data"
-            description="Removes statements, transactions, net worth entries, and chat history"
+            description="Removes connected data, transactions, net worth entries, and chat history"
           >
             <AlertDialog>
               <AlertDialogTrigger>
@@ -401,8 +401,8 @@ export function SettingsPageClient({
                 <AlertDialogHeader>
                   <AlertDialogTitle>Clear all data?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This removes everything you have uploaded or entered in
-                    Monae. Your account and sign-in stay intact.
+                    This removes the financial data stored in Monae. Your account
+                    and sign-in stay intact.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -419,17 +419,17 @@ export function SettingsPageClient({
           </SettingsRow>
         </SettingsCard>
 
-        <SettingsCard title="Manage uploads">
+        <SettingsCard title="Accounts">
           {statements.length === 0 ? (
             <div className="py-8 text-center text-sm text-muted-foreground">
-              No imports yet.
+              Connect a bank to keep balances and transactions in sync.
             </div>
           ) : (
             statements.map((statement) => (
               <SettingsRow
                 key={statement.id}
                 label={statement.account_name}
-                description={`${statement.file_type.toUpperCase()} · ${formatStatementPeriod(statement)}`}
+                description={`Earlier import · ${statement.file_type.toUpperCase()} · ${formatStatementPeriod(statement)}`}
               >
                 <Badge
                   variant={statusVariant(statement.status)}
@@ -442,17 +442,17 @@ export function SettingsPageClient({
           )}
 
           <SettingsRow
-            label="Add more data"
-            description="Upload a new bank statement CSV or PDF"
+            label="Manage accounts"
+            description="Connect, sync, or disconnect banks. Previously uploaded statements remain in Transactions."
           >
             <Link
-              href="/upload"
+              href="/accounts"
               className={cn(
                 brandClasses.link,
                 "inline-flex items-center gap-1 text-sm",
               )}
             >
-              Upload statement
+              Open accounts
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </SettingsRow>

@@ -6,6 +6,7 @@ import { useAskMonae } from "@/components/chat/ask-monae-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FinanceDisclaimer } from "@/components/marketing/finance-disclaimer";
 import { brandClasses } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
@@ -52,7 +53,7 @@ export function AskMonaeChat() {
         setInsights(data.insights ?? []);
       })
       .catch(() => {
-        setInsights(["Upload transactions to unlock personalized insights."]);
+        setInsights(["Connect your bank to unlock personalized insights."]);
       })
       .finally(() => setInsightsLoading(false));
   }, [view]);
@@ -76,7 +77,7 @@ export function AskMonaeChat() {
             <div>
               <p className="text-base font-semibold text-foreground">Hi there!</p>
               <p className="mt-0.5 text-sm text-muted-foreground">
-                Ask me anything about your finances.
+                Connect your bank, then ask your Personal CFO about spending, runway, and subscriptions.
               </p>
             </div>
 
@@ -145,9 +146,13 @@ export function AskMonaeChat() {
         )}
       </div>
 
+      <div className="shrink-0 border-t border-border/60 px-4 pt-2">
+        <p className="text-xs text-muted-foreground">Insights, not advice</p>
+        <FinanceDisclaimer className="sr-only" />
+      </div>
       <form
         onSubmit={handleSubmit}
-        className="flex shrink-0 items-center gap-2 border-t border-border/60 px-4 py-3"
+        className="flex shrink-0 items-center gap-2 px-4 py-3"
       >
         <Input
           value={input}
