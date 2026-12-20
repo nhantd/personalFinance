@@ -23,6 +23,7 @@ interface ConnectBankButtonProps {
   variant?: "default" | "outline";
   className?: string;
   onUnconfigured?: () => void;
+  onSuccess?: () => void;
 }
 
 function readStoredLinkToken(): string | null {
@@ -79,6 +80,7 @@ export function ConnectBankButton({
   variant = "default",
   className,
   onUnconfigured,
+  onSuccess: onConnected,
 }: ConnectBankButtonProps) {
   const router = useRouter();
   const [token, setToken] = useState<string | null>(null);
@@ -116,6 +118,12 @@ export function ConnectBankButton({
     setPhase("opening");
   }, [connectionId]);
 
+  const finishSuccess = useCallback(() => {
+    setToken(null);
+    onConnected?.();
+    router.refresh();
+  }, [onConnected, router]);
+
   const onSuccess = useCallback(
     async (publicToken: string | null, metadata: unknown) => {
       setPhase("connecting");
@@ -134,7 +142,7 @@ export function ConnectBankButton({
           }
           toast.success("Bank access refreshed");
           resetLinkState();
-          router.refresh();
+          finishSuccess();
           return;
         }
 
@@ -179,8 +187,8 @@ export function ConnectBankButton({
         }
 
         resetLinkState();
-        // Refresh server components so the new connection/accounts appear immediately.
-        router.refresh();
+        // Refresh server components and client connection state immediately.
+        finishSuccess();
       } catch (err) {
         toast.error(err instanceof Error ? err.message : "Could not finish connecting your bank");
       } finally {
@@ -191,7 +199,7 @@ export function ConnectBankButton({
         clearLinkSession();
       }
     },
-    [connectionId, onUnconfigured, resetLinkState, router],
+    [connectionId, finishSuccess, onUnconfigured, resetLinkState],
   );
 
   const onExit = useCallback(() => {

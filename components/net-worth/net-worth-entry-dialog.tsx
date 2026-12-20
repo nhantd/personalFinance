@@ -345,7 +345,7 @@ function LiabilityFields({
 
 export function NetWorthEntryDialog({
   asset,
-  defaultCurrency = "USD",
+  defaultCurrency = "GBP",
   defaultEntryType = "asset",
   trigger,
   onSaved,

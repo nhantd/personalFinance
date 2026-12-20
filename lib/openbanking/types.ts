@@ -26,6 +26,7 @@ export interface NormalizedTransaction {
   currency: string;
   pending: boolean;
   category?: string;
+  detailedCategory?: string;
   paymentChannel?: string;
 }
 

@@ -46,7 +46,7 @@ export async function getUserProfile(
 }
 
 export function getBaseCurrency(profile: Profile | null): Currency {
-  return (profile?.default_currency ?? "USD") as Currency;
+  return (profile?.default_currency ?? "GBP") as Currency;
 }
 
 export async function ensureUserProfile(
@@ -83,7 +83,7 @@ export async function ensureUserProfile(
     .insert({
       id: userId,
       display_name: authName,
-      default_currency: options?.default_currency ?? "USD",
+      default_currency: options?.default_currency ?? "GBP",
     })
     .select("*")
     .single();

@@ -66,6 +66,10 @@ describe("Plaid-like mapping", () => {
       iso_currency_code: "GBP",
       pending: false,
       category: ["Service", "Subscription"],
+      personal_finance_category: {
+        primary: "GENERAL_MERCHANDISE",
+        detailed: "GENERAL_MERCHANDISE_ONLINE_MARKETPLACES",
+      },
       payment_channel: "online",
     });
 
@@ -74,13 +78,31 @@ describe("Plaid-like mapping", () => {
       accountProviderId: "acc_1",
       date: "2026-03-01",
       authorizedDate: "2026-02-28",
+      name: "NETFLIX.COM",
       merchantName: "Netflix",
       amount: 15.99,
       currency: "GBP",
       pending: false,
-      category: "Service",
+      category: "GENERAL_MERCHANDISE",
+      detailedCategory: "GENERAL_MERCHANDISE_ONLINE_MARKETPLACES",
       paymentChannel: "online",
     });
+  });
+
+  it("keeps a usable name when merchant normalization empties the merchant field", () => {
+    const tx = normalizeTransaction({
+      transaction_id: "tx_2",
+      account_id: "acc_1",
+      date: "2026-03-02",
+      name: "AUTOMATIC PAYMENT - THANK YOU",
+      merchant_name: "VISA CARD",
+      amount: 100,
+      iso_currency_code: "GBP",
+      pending: false,
+    });
+
+    expect(tx.name).toBe("AUTOMATIC PAYMENT - THANK YOU");
+    expect(tx.merchantName).toBeUndefined();
   });
 });
 

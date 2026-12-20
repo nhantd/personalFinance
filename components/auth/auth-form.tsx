@@ -58,6 +58,9 @@ export function AuthForm({ mode }: AuthFormProps) {
       const { error: signUpError } = await supabase.auth.signUp({
         email,
         password,
+        options: {
+          data: { default_currency: "GBP" },
+        },
       });
 
       if (signUpError) {

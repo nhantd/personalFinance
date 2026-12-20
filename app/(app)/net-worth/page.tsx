@@ -5,8 +5,10 @@ import { NetWorthClient } from "@/components/net-worth/net-worth-client";
 import { createFxContext } from "@/lib/finance/fx-context";
 import { getBaseCurrency, getUserProfile } from "@/lib/finance/profile";
 import {
-  classifyAccountBucket,
-} from "@/lib/finance/account-classification";
+  isCashAccount,
+  isInvestmentAccount,
+  isLiabilityAccount,
+} from "@/lib/finance/cash";
 import {
   collectAssetCurrencies,
   computeAssetEquity,
@@ -51,22 +53,21 @@ export default async function NetWorthPage() {
     ...collectAssetCurrencies(assetList),
     ...accountList.map((account) => account.currency),
   ]);
-
   const withBalance = accountList.filter((account) => account.current_balance != null);
   const connectedCash = withBalance
-    .filter((account) => classifyAccountBucket(account) === "cash")
+    .filter(isCashAccount)
     .map((account) => ({
       amount: Number(account.current_balance),
       currency: account.currency,
     }));
   const connectedInvestments = withBalance
-    .filter((account) => classifyAccountBucket(account) === "investment")
+    .filter(isInvestmentAccount)
     .map((account) => ({
       amount: Number(account.current_balance),
       currency: account.currency,
     }));
   const connectedLiabilities = withBalance
-    .filter((account) => classifyAccountBucket(account) === "liability")
+    .filter(isLiabilityAccount)
     .map((account) => ({
       amount: Number(account.current_balance),
       currency: account.currency,

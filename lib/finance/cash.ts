@@ -14,7 +14,7 @@ export {
   isLiabilityAccount,
 } from "@/lib/finance/account-classification";
 
-export function isCashAccount(account: Account): boolean {
+export function isCashAccount(account: Pick<Account, "account_type">): boolean {
   return isCashLikeAccount(account);
 }
 

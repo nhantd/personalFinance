@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
@@ -89,14 +89,56 @@ function AccountRows({
 }
 
 export function AccountsPageClient({
-  accounts,
-  connections,
+  accounts: initialAccounts,
+  connections: initialConnections,
   defaultCurrency,
 }: AccountsPageClientProps) {
   const router = useRouter();
+  const [, startTransition] = useTransition();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [unconfigured, setUnconfigured] = useState(false);
+  const [accounts, setAccounts] = useState(initialAccounts);
+  const [connections, setConnections] = useState(initialConnections);
   const grouped = groupAccountsByBucket(accounts);
+
+  useEffect(() => {
+    setAccounts(initialAccounts);
+    setConnections(initialConnections);
+  }, [initialAccounts, initialConnections]);
+
+  async function refreshConnections() {
+    try {
+      const res = await fetch("/api/openbanking/connections");
+      if (!res.ok) return;
+      const data = await res.json().catch(() => null);
+      if (!data || !Array.isArray(data.connections)) return;
+
+      const nextConnections = data.connections as Array<
+        BankConnection & { accounts?: Account[] }
+      >;
+      setConnections(
+        nextConnections.map(({ accounts: _ignored, ...connection }) => connection)
+      );
+      setAccounts(
+        nextConnections.flatMap((connection) =>
+          (connection.accounts ?? []).map((account) => ({
+            ...account,
+            user_id: account.user_id ?? "",
+            created_at: account.created_at ?? "",
+            balance_as_of: account.balance_as_of ?? null,
+            connection_id: account.connection_id ?? connection.id,
+            provider_account_id: account.provider_account_id ?? null,
+          }))
+        )
+      );
+    } catch {
+      // Soft refresh via router below is the fallback.
+    }
+
+    startTransition(() => {
+      router.refresh();
+    });
+  }
 
   async function disconnect(connectionId: string) {
     setBusyId(connectionId);
@@ -108,8 +150,10 @@ export function AccountsPageClient({
         const data = await res.json().catch(() => ({}));
         throw new Error(typeof data.error === "string" ? data.error : "Could not disconnect");
       }
+      setConnections((prev) => prev.filter((c) => c.id !== connectionId));
+      setAccounts((prev) => prev.filter((a) => a.connection_id !== connectionId));
       toast.success("Bank disconnected");
-      router.refresh();
+      await refreshConnections();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not disconnect");
     } finally {
@@ -140,7 +184,7 @@ export function AccountsPageClient({
       }
 
       toast.success(success);
-      router.refresh();
+      await refreshConnections();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Request failed");
     } finally {
@@ -158,7 +202,10 @@ export function AccountsPageClient({
             bank password, and you can revoke access anytime.
           </p>
         </div>
-        <ConnectBankButton onUnconfigured={() => setUnconfigured(true)} />
+        <ConnectBankButton
+          onUnconfigured={() => setUnconfigured(true)}
+          onSuccess={() => void refreshConnections()}
+        />
       </div>
 
       {unconfigured && (
@@ -188,6 +235,7 @@ export function AccountsPageClient({
             <ConnectBankButton
               variant="outline"
               onUnconfigured={() => setUnconfigured(true)}
+              onSuccess={() => void refreshConnections()}
             />
           </div>
         ) : (
@@ -256,6 +304,7 @@ export function AccountsPageClient({
                         variant="outline"
                         label="Re-consent"
                         onUnconfigured={() => setUnconfigured(true)}
+                        onSuccess={() => void refreshConnections()}
                       />
                     )}
                     <Button

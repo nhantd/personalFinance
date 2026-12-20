@@ -67,7 +67,7 @@ export function InvestmentsClient({
         <div>
           <h1 className="font-heading text-3xl font-light tracking-tight">Investments</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Stocks, pensions, and other investment holdings
+            Stocks, pensions, savings, and other liquid assets
           </p>
         </div>
         <AssetFormDialog

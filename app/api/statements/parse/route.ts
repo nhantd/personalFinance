@@ -58,7 +58,7 @@ export async function POST(request: Request) {
 
     const buffer = Buffer.from(await fileData.arrayBuffer());
     const currency =
-      (statement.accounts as { currency: string } | null)?.currency ?? "USD";
+      (statement.accounts as { currency: string } | null)?.currency ?? "GBP";
 
     const { transactions, periodStart, periodEnd } = await parseStatement(
       buffer,

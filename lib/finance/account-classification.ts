@@ -16,7 +16,9 @@ const INVESTMENT_TOKENS = [
   "roth",
   "retirement",
   "mutual fund",
+  "mutual_fund",
   "stock plan",
+  "stocks",
   "crypto",
 ] as const;
 
