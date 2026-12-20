@@ -159,7 +159,10 @@ export async function POST(request: Request) {
         institutionName,
         status: syncResult.status,
         consentExpiresAt,
-        lastSyncedAt: new Date().toISOString(),
+        lastSyncedAt:
+          syncResult.status === "active" || syncResult.status === "expired"
+            ? new Date().toISOString()
+            : null,
         error: syncResult.error ?? null,
         accounts: accounts ?? [],
       },

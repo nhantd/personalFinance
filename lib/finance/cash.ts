@@ -1,35 +1,21 @@
 import type { Account, Currency } from "@/lib/types/database";
 import { convertWithRates } from "@/lib/fx/exchange";
+import {
+  classifyAccountBucket,
+  isCashLikeAccount,
+  isInvestmentAccount,
+  isLiabilityAccount,
+} from "@/lib/finance/account-classification";
 
-/** Plaid account types/subtypes that are investments or pensions, not spendable cash. */
-const INVESTMENT_ACCOUNT_MARKERS = [
-  "investment",
-  "brokerage",
-  "pension",
-  "retirement",
-  "401k",
-  "403b",
-  "ira",
-  "isa",
-  "sipp",
-  "stocks",
-  "mutual fund",
-  "mutual_fund",
-  "crypto",
-];
-
-export function isLiabilityAccount(account: Pick<Account, "account_type">): boolean {
-  const type = (account.account_type ?? "").toLowerCase();
-  return type.includes("credit") || type.includes("loan") || type.includes("mortgage");
-}
-
-export function isInvestmentAccount(account: Pick<Account, "account_type">): boolean {
-  const type = (account.account_type ?? "").toLowerCase();
-  return INVESTMENT_ACCOUNT_MARKERS.some((marker) => type.includes(marker));
-}
+export {
+  classifyAccountBucket,
+  isCashLikeAccount,
+  isInvestmentAccount,
+  isLiabilityAccount,
+} from "@/lib/finance/account-classification";
 
 export function isCashAccount(account: Pick<Account, "account_type">): boolean {
-  return !isLiabilityAccount(account) && !isInvestmentAccount(account);
+  return isCashLikeAccount(account);
 }
 
 export function accountCashBalance(account: Account): number | null {
@@ -40,9 +26,26 @@ export function accountCashBalance(account: Account): number | null {
   return Number(account.current_balance);
 }
 
-export function sumAccountCash(
+export function accountInvestmentBalance(account: Account): number | null {
+  if (!isInvestmentAccount(account)) return null;
+  if (account.current_balance == null || Number.isNaN(Number(account.current_balance))) {
+    return null;
+  }
+  return Number(account.current_balance);
+}
+
+export function accountLiabilityBalance(account: Account): number | null {
+  if (!isLiabilityAccount(account)) return null;
+  if (account.current_balance == null || Number.isNaN(Number(account.current_balance))) {
+    return null;
+  }
+  return Number(account.current_balance);
+}
+
+function sumBalances(
   accounts: Account[],
   currency: Currency,
+  pick: (account: Account) => number | null,
   rates?: Record<string, number>,
   rateBase?: Currency
 ): { total: number; accountsWithBalance: number } {
@@ -50,7 +53,7 @@ export function sumAccountCash(
   let accountsWithBalance = 0;
 
   for (const account of accounts) {
-    const balance = accountCashBalance(account);
+    const balance = pick(account);
     if (balance == null) continue;
     accountsWithBalance += 1;
     if (rates && rateBase) {
@@ -61,4 +64,40 @@ export function sumAccountCash(
   }
 
   return { total, accountsWithBalance };
+}
+
+export function sumAccountCash(
+  accounts: Account[],
+  currency: Currency,
+  rates?: Record<string, number>,
+  rateBase?: Currency
+): { total: number; accountsWithBalance: number } {
+  return sumBalances(accounts, currency, accountCashBalance, rates, rateBase);
+}
+
+export function sumAccountInvestments(
+  accounts: Account[],
+  currency: Currency,
+  rates?: Record<string, number>,
+  rateBase?: Currency
+): { total: number; accountsWithBalance: number } {
+  return sumBalances(accounts, currency, accountInvestmentBalance, rates, rateBase);
+}
+
+export function sumAccountLiabilities(
+  accounts: Account[],
+  currency: Currency,
+  rates?: Record<string, number>,
+  rateBase?: Currency
+): { total: number; accountsWithBalance: number } {
+  return sumBalances(
+    accounts,
+    currency,
+    (account) => {
+      const balance = accountLiabilityBalance(account);
+      return balance == null ? null : Math.abs(balance);
+    },
+    rates,
+    rateBase
+  );
 }

@@ -29,7 +29,12 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { formatCurrencyPlain } from "@/lib/finance/aggregates";
-import { accountCashBalance, sumAccountCash } from "@/lib/finance/cash";
+import {
+  accountCashBalance,
+  accountInvestmentBalance,
+  accountLiabilityBalance,
+  sumAccountCash,
+} from "@/lib/finance/cash";
 import { CurrencyBadge, CurrencyHint } from "@/components/ui/currency-badge";
 import type { NetWorthBreakdown, NetWorthHistoryPoint } from "@/lib/finance/net-worth";
 import type { Account, Asset, AssetKind, Currency } from "@/lib/types/database";
@@ -82,7 +87,17 @@ export function NetWorthClient({
   const router = useRouter();
   const cash = sumAccountCash(accounts, defaultCurrency, fxRates, defaultCurrency);
   const cashAccounts = accounts.filter((account) => accountCashBalance(account) != null);
+  const linkedInvestmentAccounts = accounts.filter(
+    (account) => accountInvestmentBalance(account) != null
+  );
+  const linkedLiabilityAccounts = accounts.filter(
+    (account) => accountLiabilityBalance(account) != null
+  );
   const displayedNetWorth = breakdown.netWorth;
+  const hasLinkedBalances =
+    cashAccounts.length > 0 ||
+    linkedInvestmentAccounts.length > 0 ||
+    linkedLiabilityAccounts.length > 0;
 
   async function handleDelete(id: string) {
     const res = await fetch(`/api/assets?id=${id}`, { method: "DELETE" });
@@ -251,7 +266,84 @@ export function NetWorthClient({
         </EditorialCard>
       )}
 
-      {assets.length === 0 && cashAccounts.length === 0 ? (
+      {linkedInvestmentAccounts.length > 0 && (
+        <EditorialCard
+          title="Investments"
+          index="INV"
+          subtitle={`${linkedInvestmentAccounts.length} linked account${linkedInvestmentAccounts.length === 1 ? "" : "s"}`}
+        >
+          <div className="divide-y divide-border/60">
+            {linkedInvestmentAccounts.map((account) => {
+              const balance = accountInvestmentBalance(account) ?? 0;
+              return (
+                <div
+                  key={account.id}
+                  className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium">{account.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {[
+                        account.institution,
+                        account.account_type,
+                        account.mask ? `•••• ${account.mask}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ") || "Linked investment"}
+                    </p>
+                  </div>
+                  <p className="font-mono text-sm">
+                    {formatCurrencyPlain(balance, account.currency)}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+          <p className="mt-3 text-xs text-muted-foreground">
+            <Link href="/investments" className="text-accent hover:underline">
+              View all investments
+            </Link>
+          </p>
+        </EditorialCard>
+      )}
+
+      {linkedLiabilityAccounts.length > 0 && (
+        <EditorialCard
+          title="Linked credit & loans"
+          index="DEBT"
+          subtitle={`${linkedLiabilityAccounts.length} account${linkedLiabilityAccounts.length === 1 ? "" : "s"}`}
+        >
+          <div className="divide-y divide-border/60">
+            {linkedLiabilityAccounts.map((account) => {
+              const balance = Math.abs(accountLiabilityBalance(account) ?? 0);
+              return (
+                <div
+                  key={account.id}
+                  className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium">{account.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {[
+                        account.institution,
+                        account.account_type,
+                        account.mask ? `•••• ${account.mask}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ") || "Linked liability"}
+                    </p>
+                  </div>
+                  <p className="font-mono text-sm">
+                    {formatCurrencyPlain(balance, account.currency)}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </EditorialCard>
+      )}
+
+      {assets.length === 0 && !hasLinkedBalances ? (
         <EditorialCard title="Get started" index="START">
           <p className="text-sm text-muted-foreground">
             Connect your bank for cash balances, or add assets and liabilities to track net worth.{" "}
@@ -303,7 +395,9 @@ export function NetWorthClient({
         })
       )}
 
-      {grouped.investment.length > 0 && nonInvestmentAssets.length === 0 && (
+      {grouped.investment.length > 0 &&
+        linkedInvestmentAccounts.length === 0 &&
+        nonInvestmentAssets.length === 0 && (
         <EditorialCard title="Investments" index="INV">
           <p className="text-sm text-muted-foreground">
             You have {grouped.investment.length} investment

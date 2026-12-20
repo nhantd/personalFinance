@@ -4,7 +4,11 @@ import { WealthPageSkeleton } from "@/components/skeletons/page-skeletons";
 import { NetWorthClient } from "@/components/net-worth/net-worth-client";
 import { createFxContext } from "@/lib/finance/fx-context";
 import { getBaseCurrency, getUserProfile } from "@/lib/finance/profile";
-import { isCashAccount, isLiabilityAccount } from "@/lib/finance/cash";
+import {
+  isCashAccount,
+  isInvestmentAccount,
+  isLiabilityAccount,
+} from "@/lib/finance/cash";
 import {
   collectAssetCurrencies,
   computeAssetEquity,
@@ -49,15 +53,20 @@ export default async function NetWorthPage() {
     ...collectAssetCurrencies(assetList),
     ...accountList.map((account) => account.currency),
   ]);
-  const connectedCash = accountList
-    .filter((account) => account.current_balance != null)
+  const withBalance = accountList.filter((account) => account.current_balance != null);
+  const connectedCash = withBalance
     .filter(isCashAccount)
     .map((account) => ({
       amount: Number(account.current_balance),
       currency: account.currency,
     }));
-  const connectedLiabilities = accountList
-    .filter((account) => account.current_balance != null)
+  const connectedInvestments = withBalance
+    .filter(isInvestmentAccount)
+    .map((account) => ({
+      amount: Number(account.current_balance),
+      currency: account.currency,
+    }));
+  const connectedLiabilities = withBalance
     .filter(isLiabilityAccount)
     .map((account) => ({
       amount: Number(account.current_balance),
@@ -67,7 +76,8 @@ export default async function NetWorthPage() {
     assetList,
     fx,
     connectedCash,
-    connectedLiabilities
+    connectedLiabilities,
+    connectedInvestments
   );
   const history = computeNetWorthHistory(assetList, snapshotList, fx);
 

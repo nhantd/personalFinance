@@ -28,7 +28,8 @@ export function computeCurrentNetWorth(
   assets: Asset[],
   fx: FxContext,
   connectedCashBalances: ConnectedCashBalance[] = [],
-  connectedLiabilityBalances: ConnectedCashBalance[] = []
+  connectedLiabilityBalances: ConnectedCashBalance[] = [],
+  connectedInvestmentBalances: ConnectedCashBalance[] = []
 ): NetWorthBreakdown {
   let cash = 0;
   let investments = 0;
@@ -39,6 +40,10 @@ export function computeCurrentNetWorth(
 
   for (const balance of connectedCashBalances) {
     cash += toBaseCurrency(Number(balance.amount) || 0, balance.currency, fx);
+  }
+
+  for (const balance of connectedInvestmentBalances) {
+    investments += toBaseCurrency(Number(balance.amount) || 0, balance.currency, fx);
   }
 
   for (const balance of connectedLiabilityBalances) {
