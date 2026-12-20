@@ -222,6 +222,12 @@ export function createPlaidAdapter(): OpenBankingProviderAdapter & {
   }
 
   const products = resolveProducts(config.products);
+  // Keep required products minimal (transactions) so cash banks still connect.
+  // Investments is optional so UK investment/pension institutions (e.g. Vanguard)
+  // can also grant investment access without blocking non-investment banks.
+  const optionalProducts = products.includes(Products.Investments)
+    ? undefined
+    : [Products.Investments];
 
   async function createLinkToken(
     input: CreateLinkTokenInput
@@ -231,6 +237,7 @@ export function createPlaidAdapter(): OpenBankingProviderAdapter & {
       user: { client_user_id: input.userId },
       client_name: BRAND.name.slice(0, 30),
       products,
+      ...(optionalProducts ? { optional_products: optionalProducts } : {}),
       country_codes: countryCodes,
       language: "en",
       redirect_uri: input.redirectUri ?? defaultRedirectUri(),

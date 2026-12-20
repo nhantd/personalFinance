@@ -24,11 +24,16 @@ export function daysUntil(iso: string | null): number | null {
   return Math.ceil((target - Date.now()) / 86_400_000);
 }
 
+/**
+ * True only when consent is actually near expiry or already expired.
+ * Do not treat a generic sync `"error"` (or a null/unset consent date) as
+ * consent expiry — that produced false "Consent expires soon" warnings.
+ */
 export function consentNeedsAttention(
   expiresAt: string | null,
   status?: string | null
 ): boolean {
-  if (status === "expired" || status === "error") return true;
+  if (status === "expired") return true;
   const days = daysUntil(expiresAt);
   return days != null && days <= 14;
 }

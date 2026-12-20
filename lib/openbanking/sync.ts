@@ -30,6 +30,16 @@ const REVOKED_CODES = new Set([
   "USER_PERMISSION_REVOKED",
 ]);
 
+/** Transaction product failures that should not fail the whole connection sync. */
+const SOFT_TRANSACTION_ERROR_CODES = new Set([
+  "PRODUCT_NOT_READY",
+  "PRODUCT_NOT_ENABLED",
+  "PRODUCTS_NOT_SUPPORTED",
+  "ITEM_PRODUCT_NOT_READY",
+  "INVALID_PRODUCT",
+  "NO_ACCOUNTS",
+]);
+
 export interface SyncConnectionResult {
   connectionId: string;
   status: BankConnectionStatus;
@@ -424,33 +434,68 @@ export async function syncBankConnection(
     const { accounts } = await provider.syncAccounts(accessToken);
     const accountLookup = await upsertAccounts(admin, row, accounts);
 
-    const pulled = await pullAllTransactions(accessToken, row.sync_cursor);
-    const added = await upsertNormalizedTransactions(
-      admin,
-      row,
-      accountLookup,
-      pulled.added
-    );
-    const modified = await upsertNormalizedTransactions(
-      admin,
-      row,
-      accountLookup,
-      pulled.modified
-    );
-    const removed = await removeTransactions(
-      admin,
-      row.user_id,
-      pulled.removed
-    );
+    let added = 0;
+    let modified = 0;
+    let removed = 0;
+    let nextCursor = row.sync_cursor;
+    let transactionWarning: string | null = null;
 
-    await refreshInternalTransferFlags(admin, row.user_id);
     try {
-      const { refreshRecurringSeries } = await import(
-        "@/lib/openbanking/recurring-store"
+      const pulled = await pullAllTransactions(accessToken, row.sync_cursor);
+      added = await upsertNormalizedTransactions(
+        admin,
+        row,
+        accountLookup,
+        pulled.added
       );
-      await refreshRecurringSeries(admin, row.user_id);
-    } catch (recurringError) {
-      console.error("Recurring series refresh failed:", recurringError);
+      modified = await upsertNormalizedTransactions(
+        admin,
+        row,
+        accountLookup,
+        pulled.modified
+      );
+      removed = await removeTransactions(
+        admin,
+        row.user_id,
+        pulled.removed
+      );
+      nextCursor = pulled.nextCursor;
+
+      try {
+        await refreshInternalTransferFlags(admin, row.user_id);
+      } catch (transferError) {
+        console.error("Internal transfer flag refresh failed:", transferError);
+      }
+
+      try {
+        const { refreshRecurringSeries } = await import(
+          "@/lib/openbanking/recurring-store"
+        );
+        await refreshRecurringSeries(admin, row.user_id);
+      } catch (recurringError) {
+        console.error("Recurring series refresh failed:", recurringError);
+      }
+    } catch (transactionError) {
+      const { errorCode, errorMessage } = getPlaidErrorPayload(transactionError);
+      // Institutions with investment/mortgage accounts (e.g. Vanguard UK) may
+      // still sync balances via accountsGet even when transactionsSync fails.
+      // Soft-fail so the connection becomes Active with last_synced_at set.
+      if (errorCode && SOFT_TRANSACTION_ERROR_CODES.has(errorCode)) {
+        console.warn(
+          `Transaction sync soft-failed for ${row.id}: ${errorCode} ${errorMessage}`
+        );
+        transactionWarning = `${errorCode}: ${errorMessage}`;
+      } else if (accounts.length > 0) {
+        // Accounts landed successfully — prefer Active over Error so the UI
+        // reflects the linked balances even if transaction history is incomplete.
+        console.warn(
+          `Transaction sync failed after accounts upsert for ${row.id}:`,
+          transactionError
+        );
+        transactionWarning = errorMessage;
+      } else {
+        throw transactionError;
+      }
     }
 
     let consentExpiresAt = row.consent_expires_at;
@@ -467,22 +512,27 @@ export async function syncBankConnection(
           .eq("id", row.id);
       }
     } catch {
-      // Consent metadata is best-effort; transaction sync already succeeded.
+      // Consent metadata is best-effort; account sync already succeeded.
     }
 
     const expired =
       consentExpiresAt !== null &&
       new Date(consentExpiresAt).getTime() <= Date.now();
 
+    const syncedAt = new Date().toISOString();
     await admin
       .from("bank_connections")
       .update({
         status: expired ? "expired" : "active",
-        last_synced_at: new Date().toISOString(),
-        sync_cursor: pulled.nextCursor,
+        last_synced_at: syncedAt,
+        sync_cursor: nextCursor,
         consent_expires_at: consentExpiresAt,
-        error: expired ? "Consent expired" : null,
-        updated_at: new Date().toISOString(),
+        error: expired
+          ? "Consent expired"
+          : transactionWarning
+            ? `Transactions incomplete: ${transactionWarning}`
+            : null,
+        updated_at: syncedAt,
       })
       .eq("id", row.id);
 
@@ -493,6 +543,7 @@ export async function syncBankConnection(
       added,
       modified,
       removed,
+      error: transactionWarning ?? undefined,
     };
   } catch (syncError) {
     const status = await markConnectionError(admin, row.id, syncError);

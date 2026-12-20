@@ -5,6 +5,9 @@ import { NetWorthClient } from "@/components/net-worth/net-worth-client";
 import { createFxContext } from "@/lib/finance/fx-context";
 import { getBaseCurrency, getUserProfile } from "@/lib/finance/profile";
 import {
+  classifyAccountBucket,
+} from "@/lib/finance/account-classification";
+import {
   collectAssetCurrencies,
   computeAssetEquity,
   computeCurrentNetWorth,
@@ -48,22 +51,22 @@ export default async function NetWorthPage() {
     ...collectAssetCurrencies(assetList),
     ...accountList.map((account) => account.currency),
   ]);
-  const connectedCash = accountList
-    .filter((account) => account.current_balance != null)
-    .filter((account) => {
-      const type = (account.account_type ?? "").toLowerCase();
-      return type !== "credit" && type !== "credit card" && !type.includes("loan");
-    })
+
+  const withBalance = accountList.filter((account) => account.current_balance != null);
+  const connectedCash = withBalance
+    .filter((account) => classifyAccountBucket(account) === "cash")
     .map((account) => ({
       amount: Number(account.current_balance),
       currency: account.currency,
     }));
-  const connectedLiabilities = accountList
-    .filter((account) => account.current_balance != null)
-    .filter((account) => {
-      const type = (account.account_type ?? "").toLowerCase();
-      return type.includes("credit") || type.includes("loan");
-    })
+  const connectedInvestments = withBalance
+    .filter((account) => classifyAccountBucket(account) === "investment")
+    .map((account) => ({
+      amount: Number(account.current_balance),
+      currency: account.currency,
+    }));
+  const connectedLiabilities = withBalance
+    .filter((account) => classifyAccountBucket(account) === "liability")
     .map((account) => ({
       amount: Number(account.current_balance),
       currency: account.currency,
@@ -72,7 +75,8 @@ export default async function NetWorthPage() {
     assetList,
     fx,
     connectedCash,
-    connectedLiabilities
+    connectedLiabilities,
+    connectedInvestments
   );
   const history = computeNetWorthHistory(assetList, snapshotList, fx);
 

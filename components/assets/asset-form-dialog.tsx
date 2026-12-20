@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -32,6 +32,7 @@ import { CurrencySelect } from "@/components/ui/currency-select";
 interface AssetFormDialogProps {
   kind: AssetKind;
   asset?: Asset;
+  defaultCurrency?: Currency;
   trigger?: React.ReactNode;
   onSaved?: () => void;
 }
@@ -42,14 +43,21 @@ function subtypesForKind(kind: AssetKind) {
   return OTHER_ASSET_SUBTYPES;
 }
 
-export function AssetFormDialog({ kind, asset, trigger, onSaved }: AssetFormDialogProps) {
+export function AssetFormDialog({
+  kind,
+  asset,
+  defaultCurrency = "GBP",
+  trigger,
+  onSaved,
+}: AssetFormDialogProps) {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const subtypes = subtypesForKind(kind);
+  const defaultSubtype = subtypes[0].value;
 
-  const [subtype, setSubtype] = useState(asset?.subtype ?? subtypes[0].value);
+  const [subtype, setSubtype] = useState(asset?.subtype ?? defaultSubtype);
   const [name, setName] = useState(asset?.name ?? "");
-  const [currency, setCurrency] = useState<Currency>(asset?.currency ?? "USD");
+  const [currency, setCurrency] = useState<Currency>(asset?.currency ?? defaultCurrency);
   const [value, setValue] = useState(String(asset?.value ?? ""));
   const [debt, setDebt] = useState(String(asset?.debt ?? "0"));
   const [institution, setInstitution] = useState(asset?.institution ?? "");
@@ -57,6 +65,32 @@ export function AssetFormDialog({ kind, asset, trigger, onSaved }: AssetFormDial
   const [asOfDate, setAsOfDate] = useState(
     asset?.as_of_date ?? new Date().toISOString().slice(0, 10)
   );
+
+  // Reset fields whenever the modal opens so prior add/edit values never linger.
+  useEffect(() => {
+    if (!open) return;
+
+    if (asset) {
+      setSubtype(asset.subtype);
+      setName(asset.name);
+      setCurrency(asset.currency);
+      setValue(String(asset.value ?? ""));
+      setDebt(String(asset.debt ?? "0"));
+      setInstitution(asset.institution ?? "");
+      setNotes(asset.notes ?? "");
+      setAsOfDate(asset.as_of_date);
+      return;
+    }
+
+    setSubtype(defaultSubtype);
+    setName("");
+    setCurrency(defaultCurrency);
+    setValue("");
+    setDebt("0");
+    setInstitution("");
+    setNotes("");
+    setAsOfDate(new Date().toISOString().slice(0, 10));
+  }, [open, asset, defaultCurrency, defaultSubtype]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -93,7 +127,10 @@ export function AssetFormDialog({ kind, asset, trigger, onSaved }: AssetFormDial
       return;
     }
 
-    toast.success(asset ? "Asset updated" : "Asset added");
+    toast.success(asset ? "Asset updated" : "Asset added", {
+      duration: 3000,
+      position: "bottom-center",
+    });
     setOpen(false);
     onSaved?.();
   }

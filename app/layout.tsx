@@ -43,7 +43,7 @@ export default function RootLayout({
         className="min-h-full flex flex-col bg-background font-sans text-foreground"
       >
         {children}
-        <Toaster richColors position="top-right" />
+        <Toaster richColors position="bottom-center" duration={3500} closeButton />
       </body>
     </html>
   );

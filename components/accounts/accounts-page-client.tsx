@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrencyPlain } from "@/lib/finance/aggregates";
 import { CurrencyBadge } from "@/components/ui/currency-badge";
+import { groupAccountsByBucket } from "@/lib/finance/account-classification";
 import { consentNeedsAttention, daysUntil } from "@/lib/openbanking/connections";
 import type { Account, BankConnection, Currency } from "@/lib/types/database";
 import { brandClasses } from "@/lib/brand";
@@ -38,6 +39,55 @@ function statusLabel(status: string): string {
   return status.replace(/_/g, " ");
 }
 
+function AccountRows({
+  accounts,
+  defaultCurrency,
+}: {
+  accounts: Account[];
+  defaultCurrency: Currency;
+}) {
+  return (
+    <div className="divide-y divide-border/60">
+      {accounts.map((account) => {
+        const mask = account.mask ? `•••• ${account.mask}` : null;
+        const typeLabel = account.account_type ?? "Account";
+        const current = account.current_balance;
+        const available = account.available_balance;
+        return (
+          <div
+            key={account.id}
+            className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0"
+          >
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">{account.name}</p>
+              <p className="text-xs text-muted-foreground">
+                {[account.institution, typeLabel, mask].filter(Boolean).join(" · ")}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="font-mono text-sm">
+                {current == null
+                  ? "—"
+                  : formatCurrencyPlain(Number(current), account.currency)}
+              </p>
+              {available != null && (
+                <p className="text-[10px] text-muted-foreground">
+                  Available {formatCurrencyPlain(Number(available), account.currency)}
+                </p>
+              )}
+              {account.currency !== defaultCurrency && (
+                <p className="mt-0.5 flex justify-end">
+                  <CurrencyBadge code={account.currency} />
+                </p>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function AccountsPageClient({
   accounts,
   connections,
@@ -46,6 +96,7 @@ export function AccountsPageClient({
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [unconfigured, setUnconfigured] = useState(false);
+  const grouped = groupAccountsByBucket(accounts);
 
   async function disconnect(connectionId: string) {
     setBusyId(connectionId);
@@ -147,6 +198,12 @@ export function AccountsPageClient({
                 connection.consent_expires_at,
                 connection.status,
               );
+              const showLoginRequired =
+                connection.status === "error" &&
+                typeof connection.error === "string" &&
+                /ITEM_LOGIN_REQUIRED|INVALID_CREDENTIALS|USER_SETUP_REQUIRED/i.test(
+                  connection.error,
+                );
               return (
                 <div
                   key={connection.id}
@@ -162,8 +219,15 @@ export function AccountsPageClient({
                     {needsConsent && (
                       <p className="mt-1 text-xs text-destructive">
                         Consent expires
-                        {expiryDays != null ? ` in ${Math.max(expiryDays, 0)} day${expiryDays === 1 ? "" : "s"}` : " soon"}
+                        {expiryDays != null
+                          ? ` in ${Math.max(expiryDays, 0)} day${expiryDays === 1 ? "" : "s"}`
+                          : ""}
                         . Re-consent to keep syncing.
+                      </p>
+                    )}
+                    {showLoginRequired && !needsConsent && (
+                      <p className="mt-1 text-xs text-destructive">
+                        Bank login required. Re-consent to restore syncing.
                       </p>
                     )}
                   </div>
@@ -186,7 +250,7 @@ export function AccountsPageClient({
                       <RefreshCw className="h-3.5 w-3.5" />
                       Sync now
                     </Button>
-                    {needsConsent && (
+                    {(needsConsent || showLoginRequired) && (
                       <ConnectBankButton
                         connectionId={connection.id}
                         variant="outline"
@@ -211,56 +275,43 @@ export function AccountsPageClient({
         )}
       </EditorialCard>
 
-      <EditorialCard
-        title="Linked accounts"
-        index="CASH"
-        subtitle={`${accounts.length} account${accounts.length === 1 ? "" : "s"}`}
-      >
-        {accounts.length === 0 ? (
+      {accounts.length === 0 ? (
+        <EditorialCard title="Linked accounts" index="LIST" subtitle="0 accounts">
           <p className="text-sm text-muted-foreground">
             Accounts appear here after you connect a bank.
           </p>
-        ) : (
-          <div className="divide-y divide-border/60">
-            {accounts.map((account) => {
-              const mask = account.mask ? `•••• ${account.mask}` : null;
-              const typeLabel = account.account_type ?? "Account";
-              const current = account.current_balance;
-              const available = account.available_balance;
-              return (
-                <div
-                  key={account.id}
-                  className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium">{account.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {[account.institution, typeLabel, mask].filter(Boolean).join(" · ")}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-mono text-sm">
-                      {current == null
-                        ? "—"
-                        : formatCurrencyPlain(Number(current), account.currency)}
-                    </p>
-                    {available != null && (
-                      <p className="text-[10px] text-muted-foreground">
-                        Available {formatCurrencyPlain(Number(available), account.currency)}
-                      </p>
-                    )}
-                    {account.currency !== defaultCurrency && (
-                      <p className="mt-0.5 flex justify-end">
-                        <CurrencyBadge code={account.currency} />
-                      </p>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </EditorialCard>
+        </EditorialCard>
+      ) : (
+        <>
+          {grouped.cash.length > 0 && (
+            <EditorialCard
+              title="Cash"
+              index="CASH"
+              subtitle={`${grouped.cash.length} account${grouped.cash.length === 1 ? "" : "s"}`}
+            >
+              <AccountRows accounts={grouped.cash} defaultCurrency={defaultCurrency} />
+            </EditorialCard>
+          )}
+          {grouped.investment.length > 0 && (
+            <EditorialCard
+              title="Investments & Pensions"
+              index="INV"
+              subtitle={`${grouped.investment.length} account${grouped.investment.length === 1 ? "" : "s"}`}
+            >
+              <AccountRows accounts={grouped.investment} defaultCurrency={defaultCurrency} />
+            </EditorialCard>
+          )}
+          {grouped.liability.length > 0 && (
+            <EditorialCard
+              title="Credit & Loans"
+              index="DEBT"
+              subtitle={`${grouped.liability.length} account${grouped.liability.length === 1 ? "" : "s"}`}
+            >
+              <AccountRows accounts={grouped.liability} defaultCurrency={defaultCurrency} />
+            </EditorialCard>
+          )}
+        </>
+      )}
 
       <p className="text-xs text-muted-foreground">
         Previously uploaded statements remain available in Transactions.
