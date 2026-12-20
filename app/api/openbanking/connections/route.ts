@@ -7,6 +7,7 @@ import {
   requirePlaidConfigured,
   requireUser,
 } from "@/lib/openbanking/http";
+import { revalidateOpenBankingPaths } from "@/lib/openbanking/revalidate";
 
 export const maxDuration = 30;
 
@@ -126,6 +127,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: deleteError.message }, { status: 500 });
     }
 
+    revalidateOpenBankingPaths();
     return NextResponse.json({ success: true });
   } catch (deleteFailure) {
     console.error("Open Banking disconnect error:", deleteFailure);

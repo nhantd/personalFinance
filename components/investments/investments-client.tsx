@@ -59,11 +59,12 @@ export function InvestmentsClient({
         <div>
           <h1 className="font-heading text-3xl font-light tracking-tight">Investments</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Stocks, savings, and other liquid assets
+            Stocks, pensions, savings, and other liquid assets
           </p>
         </div>
         <AssetFormDialog
           kind="investment"
+          defaultCurrency={defaultCurrency}
           onSaved={() => router.refresh()}
           trigger={<Button className={brandClasses.btnPrimary}>Add investment</Button>}
         />
@@ -121,6 +122,7 @@ export function InvestmentsClient({
                   <AssetFormDialog
                     kind="investment"
                     asset={asset}
+                    defaultCurrency={defaultCurrency}
                     onSaved={() => router.refresh()}
                     trigger={
                       <Button variant="ghost" size="icon-sm">

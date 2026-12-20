@@ -1,6 +1,7 @@
 import type { Currency, Transaction } from "@/lib/types/database";
 import { SYSTEM_CATEGORIES } from "@/lib/types/database";
 import { convertWithRates } from "@/lib/fx/exchange";
+import { isCountableIncome, isSpendableExpense } from "@/lib/finance/cash-flow";
 
 const CURRENCY_SYMBOLS: Record<string, string> = {
   GBP: "£",
@@ -10,9 +11,9 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
   JPY: "¥",
 };
 
-export function formatCurrency(amount: number, currency: Currency = "USD"): string {
+export function formatCurrency(amount: number, currency: Currency = "GBP"): string {
   const symbol = CURRENCY_SYMBOLS[currency] ?? currency;
-  const formatted = Math.abs(amount).toLocaleString("en-US", {
+  const formatted = Math.abs(amount).toLocaleString("en-GB", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
@@ -20,8 +21,8 @@ export function formatCurrency(amount: number, currency: Currency = "USD"): stri
   return `${sign}${symbol}${formatted}`;
 }
 
-export function formatCurrencyPlain(amount: number, currency: Currency = "USD"): string {
-  return new Intl.NumberFormat("en-US", {
+export function formatCurrencyPlain(amount: number, currency: Currency = "GBP"): string {
+  return new Intl.NumberFormat("en-GB", {
     style: "currency",
     currency,
   }).format(amount);
@@ -29,7 +30,7 @@ export function formatCurrencyPlain(amount: number, currency: Currency = "USD"):
 
 export function resolveDisplayCurrency(
   transactions: Transaction[],
-  profileDefault: Currency = "USD"
+  profileDefault: Currency = "GBP"
 ): { currency: Currency; isMixed: boolean } {
   if (transactions.length === 0) {
     return { currency: profileDefault, isMixed: false };
@@ -219,8 +220,8 @@ export function computeSummaryWithFx(
   rates?: Record<string, number>,
   rateBase?: Currency
 ): FinancialSummary {
-  const income = transactions.filter((t) => t.is_income);
-  const expenses = transactions.filter((t) => !t.is_income);
+  const income = transactions.filter(isCountableIncome);
+  const expenses = transactions.filter(isSpendableExpense);
 
   const totalIncome = income.reduce(
     (sum, t) =>
@@ -399,7 +400,7 @@ export function computeMonthlyTrend(
   for (const { monthKey, label, start, end } of monthBuckets) {
     const bucket = transactions.filter((t) => t.date >= start && t.date <= end);
     const income = bucket
-      .filter((t) => t.is_income)
+      .filter(isCountableIncome)
       .reduce(
         (sum, t) =>
           sum +
@@ -412,7 +413,7 @@ export function computeMonthlyTrend(
         0
       );
     const outflows = bucket
-      .filter((t) => !t.is_income)
+      .filter(isSpendableExpense)
       .reduce(
         (sum, t) =>
           sum +
@@ -502,7 +503,7 @@ export function computeMultiCategoryMonthlyTrend(
   const monthBuckets = buckets ?? getMonthBucketsRolling(months);
   const slugSet = new Set(categorySlugs);
   const expenseTx = transactions.filter(
-    (t) => !t.is_income && slugSet.has(t.category)
+    (t) => isSpendableExpense(t) && slugSet.has(t.category)
   );
 
   const points: Record<string, string | number>[] = [];

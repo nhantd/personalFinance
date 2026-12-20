@@ -11,7 +11,7 @@ const uploadSchema = z.object({
   currency: z
     .string()
     .refine(isSupportedCurrency, "Unsupported currency")
-    .default("USD"),
+    .default("GBP"),
   fileType: z.enum(["csv", "pdf"]),
   fileName: z.string().min(1),
 });
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
       accountId: formData.get("accountId") || undefined,
       accountName: formData.get("accountName") || undefined,
       institution: formData.get("institution") || undefined,
-      currency: formData.get("currency") || "USD",
+      currency: formData.get("currency") || "GBP",
       fileType: formData.get("fileType"),
       fileName: formData.get("fileName"),
     });

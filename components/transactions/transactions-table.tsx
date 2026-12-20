@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
@@ -33,9 +33,9 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { formatCurrencyPlain } from "@/lib/finance/aggregates";
 import { filterControlClass } from "@/components/ui/editorial-card";
 import { brandClasses } from "@/lib/brand";
+import { transactionDisplayName } from "@/lib/finance/transaction-label";
 import { SYSTEM_CATEGORIES, type Currency, type Transaction } from "@/lib/types/database";
 import { cn } from "@/lib/utils";
 
@@ -46,10 +46,34 @@ interface TransactionsTableProps {
 
 export function TransactionsTable({
   initialTransactions,
-  fallbackCurrency = "USD",
+  fallbackCurrency = "GBP",
 }: TransactionsTableProps) {
   const router = useRouter();
   const [transactions, setTransactions] = useState(initialTransactions);
+  const [draftDescriptions, setDraftDescriptions] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      initialTransactions.map((tx) => [tx.id, transactionDisplayName(tx)])
+    )
+  );
+  const [draftAmounts, setDraftAmounts] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      initialTransactions.map((tx) => [tx.id, String(Math.abs(Number(tx.amount)))])
+    )
+  );
+
+  useEffect(() => {
+    setTransactions(initialTransactions);
+    setDraftDescriptions(
+      Object.fromEntries(
+        initialTransactions.map((tx) => [tx.id, transactionDisplayName(tx)])
+      )
+    );
+    setDraftAmounts(
+      Object.fromEntries(
+        initialTransactions.map((tx) => [tx.id, String(Math.abs(Number(tx.amount)))])
+      )
+    );
+  }, [initialTransactions]);
 
   async function patchTransaction(
     transactionId: string,
@@ -67,10 +91,19 @@ export function TransactionsTable({
     }
 
     const { transaction } = await res.json();
+    const next = transaction as Transaction;
     setTransactions((prev) =>
-      prev.map((t) => (t.id === transactionId ? (transaction as Transaction) : t))
+      prev.map((t) => (t.id === transactionId ? next : t))
     );
-    return transaction as Transaction;
+    setDraftDescriptions((prev) => ({
+      ...prev,
+      [transactionId]: transactionDisplayName(next),
+    }));
+    setDraftAmounts((prev) => ({
+      ...prev,
+      [transactionId]: String(Math.abs(Number(next.amount))),
+    }));
+    return next;
   }
 
   async function deleteTransaction(transactionId: string) {
@@ -111,124 +144,158 @@ export function TransactionsTable({
               </TableCell>
             </TableRow>
           ) : (
-            transactions.map((tx) => (
-              <TableRow key={tx.id}>
-                <TableCell>
-                  <DatePicker
-                    value={tx.date}
-                    className={cn(filterControlClass, "h-9 font-mono text-xs")}
-                    onChange={(next) => {
-                      if (next && next !== tx.date) {
-                        patchTransaction(tx.id, { date: next });
+            transactions.map((tx) => {
+              const description = draftDescriptions[tx.id] ?? transactionDisplayName(tx);
+              const amountValue =
+                draftAmounts[tx.id] ?? String(Math.abs(Number(tx.amount)));
+              return (
+                <TableRow key={tx.id}>
+                  <TableCell>
+                    <DatePicker
+                      value={tx.date}
+                      className={cn(filterControlClass, "h-9 font-mono text-xs")}
+                      onChange={(next) => {
+                        if (next && next !== tx.date) {
+                          patchTransaction(tx.id, { date: next });
+                        }
+                      }}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <Input
+                      value={description}
+                      aria-label={`Description for transaction on ${tx.date}`}
+                      className={cn(filterControlClass, "h-9 text-sm text-foreground")}
+                      onChange={(e) =>
+                        setDraftDescriptions((prev) => ({
+                          ...prev,
+                          [tx.id]: e.target.value,
+                        }))
                       }
-                    }}
-                  />
-                </TableCell>
-                <TableCell>
-                  <Input
-                    defaultValue={tx.description}
-                    className={cn(filterControlClass, "h-9 text-sm")}
-                    onBlur={(e) => {
-                      if (e.target.value.trim() && e.target.value !== tx.description) {
-                        patchTransaction(tx.id, { description: e.target.value.trim() });
+                      onBlur={(e) => {
+                        const next = e.target.value.trim();
+                        if (!next) {
+                          setDraftDescriptions((prev) => ({
+                            ...prev,
+                            [tx.id]: transactionDisplayName(tx),
+                          }));
+                          return;
+                        }
+                        if (next !== tx.description) {
+                          patchTransaction(tx.id, { description: next });
+                        }
+                      }}
+                    />
+                    {/* Visible fallback for scrapers / empty-input edge cases */}
+                    <span className="sr-only">{description}</span>
+                  </TableCell>
+                  <TableCell>
+                    <Select
+                      value={tx.category}
+                      items={categoryItems}
+                      onValueChange={(v) => v && patchTransaction(tx.id, { category: v })}
+                    >
+                      <SelectTrigger className={cn(filterControlClass, "h-9 w-full")}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {SYSTEM_CATEGORIES.map((c) => (
+                          <SelectItem key={c.slug} value={c.slug}>
+                            {c.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </TableCell>
+                  <TableCell>
+                    <Select
+                      value={tx.is_income ? "income" : "expense"}
+                      items={[
+                        { value: "expense", label: "Expense" },
+                        { value: "income", label: "Income" },
+                      ]}
+                      onValueChange={(v) =>
+                        v &&
+                        patchTransaction(tx.id, {
+                          is_income: v === "income",
+                          category: v === "income" ? "income" : tx.category,
+                        })
                       }
-                    }}
-                  />
-                </TableCell>
-                <TableCell>
-                  <Select
-                    value={tx.category}
-                    items={categoryItems}
-                    onValueChange={(v) => v && patchTransaction(tx.id, { category: v })}
-                  >
-                    <SelectTrigger className={cn(filterControlClass, "h-9 w-full")}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {SYSTEM_CATEGORIES.map((c) => (
-                        <SelectItem key={c.slug} value={c.slug}>
-                          {c.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </TableCell>
-                <TableCell>
-                  <Select
-                    value={tx.is_income ? "income" : "expense"}
-                    items={[
-                      { value: "expense", label: "Expense" },
-                      { value: "income", label: "Income" },
-                    ]}
-                    onValueChange={(v) =>
-                      v &&
-                      patchTransaction(tx.id, {
-                        is_income: v === "income",
-                        category: v === "income" ? "income" : tx.category,
-                      })
-                    }
-                  >
-                    <SelectTrigger className={cn(filterControlClass, "h-9 w-full")}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="expense">Expense</SelectItem>
-                      <SelectItem value="income">Income</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </TableCell>
-                <TableCell className="text-right">
-                  <Input
-                    type="number"
-                    min="0.01"
-                    step="0.01"
-                    defaultValue={Math.abs(Number(tx.amount))}
-                    className={cn(
-                      filterControlClass,
-                      "h-9 w-full text-right font-mono text-sm",
-                      tx.is_income ? brandClasses.income : ""
-                    )}
-                    onBlur={(e) => {
-                      const val = parseFloat(e.target.value);
-                      if (!Number.isNaN(val) && val > 0 && val !== Math.abs(Number(tx.amount))) {
-                        patchTransaction(tx.id, { amount: val });
+                    >
+                      <SelectTrigger className={cn(filterControlClass, "h-9 w-full")}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="expense">Expense</SelectItem>
+                        <SelectItem value="income">Income</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Input
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      value={amountValue}
+                      aria-label={`Amount in ${tx.currency || fallbackCurrency}`}
+                      className={cn(
+                        filterControlClass,
+                        "h-9 w-full text-right font-mono text-sm text-foreground",
+                        tx.is_income ? brandClasses.income : ""
+                      )}
+                      onChange={(e) =>
+                        setDraftAmounts((prev) => ({
+                          ...prev,
+                          [tx.id]: e.target.value,
+                        }))
                       }
-                    }}
-                  />
-                </TableCell>
-                <TableCell>
-                  <AlertDialog>
-                    <AlertDialogTrigger>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        className="text-muted-foreground hover:text-destructive"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Delete transaction?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          This will permanently remove &ldquo;{tx.description}&rdquo; from your
-                          records.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                          onClick={() => deleteTransaction(tx.id)}
-                          className="bg-destructive text-white hover:bg-destructive/90"
+                      onBlur={(e) => {
+                        const val = parseFloat(e.target.value);
+                        if (!Number.isNaN(val) && val > 0 && val !== Math.abs(Number(tx.amount))) {
+                          patchTransaction(tx.id, { amount: val });
+                        } else {
+                          setDraftAmounts((prev) => ({
+                            ...prev,
+                            [tx.id]: String(Math.abs(Number(tx.amount))),
+                          }));
+                        }
+                      }}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <AlertDialog>
+                      <AlertDialogTrigger>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className="text-muted-foreground hover:text-destructive"
                         >
-                          Delete
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                </TableCell>
-              </TableRow>
-            ))
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Delete transaction?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This will permanently remove &ldquo;{description}&rdquo; from your
+                            records.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={() => deleteTransaction(tx.id)}
+                            className="bg-destructive text-white hover:bg-destructive/90"
+                          >
+                            Delete
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </TableCell>
+                </TableRow>
+              );
+            })
           )}
         </TableBody>
       </Table>

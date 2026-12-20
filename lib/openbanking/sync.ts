@@ -1,7 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isSupportedCurrency } from "@/lib/currencies";
-import { mapOpenBankingCategory } from "@/lib/openbanking/categories";
+import {
+  mapOpenBankingCategory,
+  resolveTransactionDescription,
+  shouldFlagAsInternalTransfer,
+} from "@/lib/openbanking/categories";
 import { decryptAccessToken } from "@/lib/openbanking/crypto";
 import { getOpenBankingProvider } from "@/lib/openbanking/index";
 import {
@@ -221,14 +225,23 @@ async function upsertNormalizedTransactions(
     if (!account) continue;
 
     const { amount, is_income } = persistAmount(tx.amount);
-    const description = tx.merchantName || tx.name;
+    const description = resolveTransactionDescription(tx.merchantName, tx.name);
     const dedupeHash = buildDedupeHash(
       account.id,
       tx.date,
       amount,
       description
     );
-    const category = mapOpenBankingCategory(tx.category, is_income);
+    const category = mapOpenBankingCategory(
+      tx.category,
+      is_income,
+      tx.detailedCategory
+    );
+    const is_internal_transfer = shouldFlagAsInternalTransfer({
+      category,
+      description,
+      detailedCategory: tx.detailedCategory,
+    });
 
     const row = {
       user_id: connection.user_id,
@@ -244,7 +257,7 @@ async function upsertNormalizedTransactions(
       provider_transaction_id: tx.providerTransactionId,
       merchant_name: tx.merchantName ?? null,
       pending: tx.pending,
-      is_internal_transfer: false,
+      is_internal_transfer,
       dedupe_hash: dedupeHash,
     };
 
@@ -270,6 +283,7 @@ async function upsertNormalizedTransactions(
           provider_transaction_id: row.provider_transaction_id,
           merchant_name: row.merchant_name,
           pending: row.pending,
+          is_internal_transfer: row.is_internal_transfer,
           dedupe_hash: row.dedupe_hash,
           statement_id: null,
         })

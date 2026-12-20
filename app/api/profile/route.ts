@@ -124,7 +124,7 @@ export async function PATCH(request: Request) {
   try {
     await ensureUserProfile(supabase, user.id, {
       user,
-      default_currency: (default_currency?.toUpperCase() ?? "USD") as Currency,
+      default_currency: (default_currency?.toUpperCase() ?? "GBP") as Currency,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to ensure profile";

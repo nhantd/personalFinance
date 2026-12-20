@@ -6,6 +6,7 @@ import {
   requireOpenBankingReady,
   requireUser,
 } from "@/lib/openbanking/http";
+import { revalidateOpenBankingPaths } from "@/lib/openbanking/revalidate";
 import { syncUserConnections } from "@/lib/openbanking/sync";
 
 export const maxDuration = 60;
@@ -38,6 +39,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Connection not found" }, { status: 404 });
     }
 
+    revalidateOpenBankingPaths();
     return NextResponse.json({ results });
   } catch (error) {
     console.error("Open Banking sync error:", error);

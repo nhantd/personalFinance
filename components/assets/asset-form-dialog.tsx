@@ -32,6 +32,7 @@ import { CurrencySelect } from "@/components/ui/currency-select";
 interface AssetFormDialogProps {
   kind: AssetKind;
   asset?: Asset;
+  defaultCurrency?: Currency;
   trigger?: React.ReactNode;
   onSaved?: () => void;
 }
@@ -42,14 +43,20 @@ function subtypesForKind(kind: AssetKind) {
   return OTHER_ASSET_SUBTYPES;
 }
 
-export function AssetFormDialog({ kind, asset, trigger, onSaved }: AssetFormDialogProps) {
+export function AssetFormDialog({
+  kind,
+  asset,
+  defaultCurrency = "GBP",
+  trigger,
+  onSaved,
+}: AssetFormDialogProps) {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const subtypes = subtypesForKind(kind);
 
   const [subtype, setSubtype] = useState(asset?.subtype ?? subtypes[0].value);
   const [name, setName] = useState(asset?.name ?? "");
-  const [currency, setCurrency] = useState<Currency>(asset?.currency ?? "USD");
+  const [currency, setCurrency] = useState<Currency>(asset?.currency ?? defaultCurrency);
   const [value, setValue] = useState(String(asset?.value ?? ""));
   const [debt, setDebt] = useState(String(asset?.debt ?? "0"));
   const [institution, setInstitution] = useState(asset?.institution ?? "");

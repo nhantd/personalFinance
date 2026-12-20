@@ -4,6 +4,7 @@ import { WealthPageSkeleton } from "@/components/skeletons/page-skeletons";
 import { NetWorthClient } from "@/components/net-worth/net-worth-client";
 import { createFxContext } from "@/lib/finance/fx-context";
 import { getBaseCurrency, getUserProfile } from "@/lib/finance/profile";
+import { isCashAccount, isLiabilityAccount } from "@/lib/finance/cash";
 import {
   collectAssetCurrencies,
   computeAssetEquity,
@@ -50,20 +51,14 @@ export default async function NetWorthPage() {
   ]);
   const connectedCash = accountList
     .filter((account) => account.current_balance != null)
-    .filter((account) => {
-      const type = (account.account_type ?? "").toLowerCase();
-      return type !== "credit" && type !== "credit card" && !type.includes("loan");
-    })
+    .filter(isCashAccount)
     .map((account) => ({
       amount: Number(account.current_balance),
       currency: account.currency,
     }));
   const connectedLiabilities = accountList
     .filter((account) => account.current_balance != null)
-    .filter((account) => {
-      const type = (account.account_type ?? "").toLowerCase();
-      return type.includes("credit") || type.includes("loan");
-    })
+    .filter(isLiabilityAccount)
     .map((account) => ({
       amount: Number(account.current_balance),
       currency: account.currency,

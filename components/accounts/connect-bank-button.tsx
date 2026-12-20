@@ -18,6 +18,7 @@ interface ConnectBankButtonProps {
   variant?: "default" | "outline";
   className?: string;
   onUnconfigured?: () => void;
+  onSuccess?: () => void;
 }
 
 export function ConnectBankButton({
@@ -26,11 +27,18 @@ export function ConnectBankButton({
   variant = "default",
   className,
   onUnconfigured,
+  onSuccess: onConnected,
 }: ConnectBankButtonProps) {
   const router = useRouter();
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [unconfigured, setUnconfigured] = useState(false);
+
+  const finishSuccess = useCallback(() => {
+    setToken(null);
+    onConnected?.();
+    router.refresh();
+  }, [onConnected, router]);
 
   const onSuccess = useCallback(
     async (publicToken: string | null, metadata: unknown) => {
@@ -49,8 +57,7 @@ export function ConnectBankButton({
             );
           }
           toast.success("Bank access refreshed");
-          setToken(null);
-          router.refresh();
+          finishSuccess();
           return;
         }
 
@@ -83,15 +90,14 @@ export function ConnectBankButton({
         }
 
         toast.success(connectionId ? "Bank access refreshed" : "Bank connected");
-        setToken(null);
-        router.refresh();
+        finishSuccess();
       } catch (err) {
         toast.error(err instanceof Error ? err.message : "Could not finish connecting your bank");
       } finally {
         setLoading(false);
       }
     },
-    [connectionId, onUnconfigured, router],
+    [connectionId, finishSuccess, onUnconfigured],
   );
 
   const { open, ready } = usePlaidLink({
