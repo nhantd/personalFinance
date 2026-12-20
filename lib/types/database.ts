@@ -50,7 +50,7 @@ export type { CurrencyOption } from "@/lib/currencies";
 
 export type AssetKind = "investment" | "property" | "other" | "liability";
 
-export type InvestmentSubtype = "stocks" | "savings" | "other_liquid";
+export type InvestmentSubtype = "stocks" | "pension" | "savings" | "other_liquid";
 export type PropertySubtype = "house" | "other_property";
 export type OtherAssetSubtype = "vehicle" | "other";
 export type LiabilitySubtype =
@@ -271,6 +271,7 @@ export interface ParsedTransaction {
 
 export const INVESTMENT_SUBTYPES: { value: InvestmentSubtype; label: string }[] = [
   { value: "stocks", label: "Stocks & shares" },
+  { value: "pension", label: "Pension" },
   { value: "savings", label: "Savings" },
   { value: "other_liquid", label: "Other liquid" },
 ];

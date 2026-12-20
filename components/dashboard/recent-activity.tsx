@@ -59,7 +59,7 @@ export function RecentActivity({
                   {formatShortDate(tx.date)}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-sm text-foreground">
-                  {tx.description}
+                  {tx.merchant_name?.trim() || tx.description}
                 </span>
                 <CategoryPill slug={tx.category} />
                 <span

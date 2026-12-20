@@ -41,7 +41,10 @@ export interface PlaidLikeTransaction {
   currency?: string | null;
   pending?: boolean | null;
   category?: string[] | string | null;
-  personal_finance_category?: { primary?: string | null } | null;
+  personal_finance_category?: {
+    primary?: string | null;
+    detailed?: string | null;
+  } | null;
   payment_channel?: string | null;
   paymentChannel?: string | null;
 }
@@ -99,6 +102,14 @@ function categoryFrom(tx: PlaidLikeTransaction): string | undefined {
   return undefined;
 }
 
+function detailedCategoryFrom(tx: PlaidLikeTransaction): string | undefined {
+  const detailed = tx.personal_finance_category?.detailed;
+  if (typeof detailed === "string" && detailed.trim()) {
+    return detailed.trim();
+  }
+  return undefined;
+}
+
 export function normalizeAccount(
   raw: PlaidLikeAccount,
   institution?: { id?: string; name?: string }
@@ -143,8 +154,13 @@ export function normalizeTransaction(
     throw new Error("Transaction is missing date");
   }
 
-  const name = raw.name?.trim() || raw.merchant_name?.trim() || raw.merchantName?.trim() || "Transaction";
+  const name =
+    raw.name?.trim() ||
+    raw.merchant_name?.trim() ||
+    raw.merchantName?.trim() ||
+    "Transaction";
   const merchant = raw.merchant_name ?? raw.merchantName ?? undefined;
+  const normalizedMerchant = merchant ? normalizeMerchantName(merchant) : "";
 
   return {
     providerTransactionId,
@@ -152,7 +168,7 @@ export function normalizeTransaction(
     date: raw.date.slice(0, 10),
     authorizedDate: (raw.authorized_date ?? raw.authorizedDate ?? undefined)?.slice(0, 10),
     name,
-    merchantName: merchant ? normalizeMerchantName(merchant) : undefined,
+    merchantName: normalizedMerchant || undefined,
     amount: Number(raw.amount ?? 0),
     currency: currencyFrom(
       raw.iso_currency_code ?? raw.currency,
@@ -160,6 +176,7 @@ export function normalizeTransaction(
     ),
     pending: Boolean(raw.pending),
     category: categoryFrom(raw),
+    detailedCategory: detailedCategoryFrom(raw),
     paymentChannel: raw.payment_channel ?? raw.paymentChannel ?? undefined,
   };
 }

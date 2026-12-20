@@ -10,6 +10,7 @@ import {
   requireUser,
 } from "@/lib/openbanking/http";
 import { getPlaidItemMetadata } from "@/lib/openbanking/plaid";
+import { revalidateOpenBankingPaths } from "@/lib/openbanking/revalidate";
 import { syncBankConnection } from "@/lib/openbanking/sync";
 
 export const maxDuration = 60;
@@ -146,6 +147,8 @@ export async function POST(request: Request) {
       )
       .eq("connection_id", connectionId)
       .eq("user_id", auth.user.id);
+
+    revalidateOpenBankingPaths();
 
     return NextResponse.json({
       connection: {

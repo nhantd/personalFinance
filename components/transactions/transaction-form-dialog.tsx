@@ -99,7 +99,7 @@ export function TransactionFormDialog({
   ];
 
   const selectedAccount = accounts.find((a) => a.id === accountId) ?? accounts[0];
-  const currency = selectedAccount?.currency ?? "USD";
+  const currency = selectedAccount?.currency ?? "GBP";
   const currencySymbol = getCurrencyMeta(currency)?.symbol ?? currency;
 
   useEffect(() => {
